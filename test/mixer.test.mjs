@@ -25,6 +25,27 @@ test("keine lokalen Zusatzdienste in den ausgelieferten Dateien", () => {
   for (const file of shipped) for (const re of banned) assert.doesNotMatch(read(file), re, `${file}: ${re}`);
 });
 
+test("Formular-Beschriftungen sind mit ihren Feldern verbunden", () => {
+  for (const file of ["src/60-mix-ansicht.js", "src/70-oberflaeche.js"]) {
+    const html = read(file);
+    const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+    for (const [, attrs] of html.matchAll(/<label\b([^>]*)>/g)) {
+      const target = attrs.match(/\bfor="([^"]+)"/)?.[1];
+      if (target) {
+        assert.ok(ids.has(target), `${file}: label for="${target}" ohne Feld mit dieser id`);
+      } else {
+        // Gruppen-Überschrift: braucht eine id, auf die aria-labelledby der Gruppe zeigt
+        const id = attrs.match(/\bid="([^"]+)"/)?.[1];
+        assert.ok(id && html.includes(`aria-labelledby="${id}"`), `${file}: label ohne for: <label${attrs}>`);
+      }
+    }
+  }
+  const mix = read("src/60-mix-ansicht.js");
+  for (const attr of ["data-play-sugg", "data-pplay"]) {
+    assert.match(mix, new RegExp(`<button[^>]*${attr}="[^"]*"[^>]*aria-label="Anhören"`), `${attr} ohne aria-label`);
+  }
+});
+
 // Lädt den Teil der Erweiterung bis einschließlich Planer (alles vor dem Schreiben der Playlists)
 // in eine eigene Umgebung mit nachgebautem Spotify.
 async function loadPlanner() {

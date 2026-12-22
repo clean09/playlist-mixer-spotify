@@ -2361,7 +2361,7 @@
     const backup = src && (store("backups") || {})[src.uri];
     const watch = src && (store("watches") || {})[src.uri];
     let html = modeTabs() + `<div>
-        <label>Playlist</label>
+        <label for="pmx-pl">Playlist</label>
         <select id="pmx-pl"><option value="">${lists ? "– auswählen –" : "Lade deine Playlists …"}</option>
           ${(lists || []).map((l) => `<option value="${esc(l.uri)}" ${src?.uri === l.uri ? "selected" : ""}>${esc(l.name)} (${l.n ?? "?"})</option>`).join("")}
           ${src && lists && !lists.some((l) => l.uri === src.uri) ? `<option value="${esc(src.uri)}" selected>${esc(src.name)} (nicht deine – wird als Kopie gespeichert)</option>` : ""}
@@ -2390,42 +2390,42 @@
           })
           .join("")}</div>
         <div class="ac">
-          <label>Song hinzufügen</label>
+          <label for="pmx-addsearch">Song hinzufügen</label>
           <input type="text" id="pmx-addsearch" placeholder="Song oder Künstler eingeben – Vorschläge erscheinen beim Tippen" autocomplete="off">
           <div class="drop" id="pmx-adddrop"></div>
           <div class="hint">Der Song wird sofort an der Stelle mit den besten Übergängen eingefügt – der Rest der Playlist bleibt, wie er ist.</div>
         </div>
         <div class="actions" style="justify-content:flex-start;align-items:center">
-          <select id="pmx-suggmode" style="width:auto">${Object.entries(SUGG_MODES).map(([v, l]) => `<option value="${v}" ${state.suggMode === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <select id="pmx-suggmode" aria-label="Art der Song-Vorschläge" style="width:auto">${Object.entries(SUGG_MODES).map(([v, l]) => `<option value="${v}" ${state.suggMode === v ? "selected" : ""}>${l}</option>`).join("")}</select>
           <button class="btn sec" id="pmx-songsugg">${state.songSugg ? "Andere Vorschläge" : "Passende Songs vorschlagen"}</button>
         </div>
-        ${state.songSugg ? `<div class="list" style="max-height:30vh">${state.songSugg.map((c, i) => `<div class="trk"><button class="ib" data-play-sugg="${i}">▶</button>${trackMeta(c.track)}<div class="side" style="max-width:30%">${[...c.reasons].slice(0, 1).map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div><button class="ib yes" data-addsugg="${i}" title="An der besten Stelle einfügen">+</button></div>`).join("") || `<div class="muted">Keine Vorschläge gefunden.</div>`}</div>` : ""}
+        ${state.songSugg ? `<div class="list" style="max-height:30vh">${state.songSugg.map((c, i) => `<div class="trk"><button class="ib" data-play-sugg="${i}" aria-label="Anhören" title="Anhören">▶</button>${trackMeta(c.track)}<div class="side" style="max-width:30%">${[...c.reasons].slice(0, 1).map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div><button class="ib yes" data-addsugg="${i}" title="An der besten Stelle einfügen">+</button></div>`).join("") || `<div class="muted">Keine Vorschläge gefunden.</div>`}</div>` : ""}
         <div class="grid">
-          <div><label>Ergebnis</label>
+          <div><label for="pmx-target">Ergebnis</label>
             <select id="pmx-target">
               ${!lists || lists.some((l) => l.uri === src.uri) ? `<option value="keep" ${state.target === "keep" ? "selected" : ""}>Reihenfolge behalten – nur Übergänge verbessern</option>
               <option value="inplace" ${state.target === "inplace" ? "selected" : ""}>Neu sortieren und mixen</option>` : ""}
               <option value="copy" ${state.target === "copy" ? "selected" : ""}>Neu sortiert als neue Playlist</option>
             </select></div>
-          <div><label>Energieverlauf</label>
+          <div><label for="pmx-energy">Energieverlauf</label>
             <select id="pmx-energy">
               <option value="rise" ${state.energyMode === "rise" ? "selected" : ""}>Aufbauend (DJ-Set)</option>
               <option value="steady" ${state.energyMode === "steady" ? "selected" : ""}>Gleichmäßig</option>
               <option value="free" ${state.energyMode === "free" ? "selected" : ""}>Nur beste Übergänge</option>
             </select></div>
-          <div><label>Übergangslänge</label>
+          <div><label for="pmx-len">Übergangslänge</label>
             <select id="pmx-len">
               ${[["short", "Eher kurz"], ["balanced", "Ausgewogen"], ["long", "Eher länger"], ["xlong", "Möglichst lang"]].map(([v, l]) => `<option value="${v}" ${state.lenPref === v ? "selected" : ""}>${l}</option>`).join("")}
             </select></div>
-          <div><label>Gründlichkeit</label>
+          <div><label for="pmx-depth">Gründlichkeit</label>
             <select id="pmx-depth">
               ${[[5, "Schnell"], [20, "Gründlich"], [60, "Sehr gründlich"], [180, "Extrem gründlich (dauert)"]].map(([v, l]) => `<option value="${v}" ${state.depth === v ? "selected" : ""}>${l}</option>`).join("")}
             </select></div>
-            <div><label>Tempo (BPM)</label>
+            <div><label for="pmx-bpm">Tempo (BPM)</label>
               <select id="pmx-bpm" title="Spotify mischt im Takt, wenn sich das Tempo um höchstens etwa 8 % unterscheidet">
                 ${[["fit", "Im Takt, wenn es passt"], ["strict", "Möglichst alles im Takt"]].map(([v, l]) => `<option value="${v}" ${state.bpmMode === v ? "selected" : ""}>${l}</option>`).join("")}
               </select></div>
-          <div><label>Neue Songs der Künstler</label>
+          <div><label for="pmx-watch">Neue Songs der Künstler</label>
             <select id="pmx-watch">
               <option value="off" ${!watch ? "selected" : ""}>Nicht beobachten</option>
               <option value="ask" ${watch?.mode === "ask" ? "selected" : ""}>Vorschlagen (mit Bestätigung)</option>
@@ -2579,10 +2579,10 @@
       neue Songs veröffentlicht haben und ob diese vom Klang her zur Playlist passen. Passende Songs landen hier – oder direkt in der Playlist,
       an der Stelle mit den besten Übergängen. Beobachten stellst du unter „Bestehende Playlist“ ein.</div>`;
     html += wl.length
-      ? `<div><label>Beobachtet</label>${wl.map(([uri, w]) => `<div class="trk"><div class="meta"><div>${esc(w.name)}</div><div class="muted">${w.mode === "auto" ? "automatisch hinzufügen" : "mit Bestätigung"} · zuletzt geprüft: ${w.lastCheck ? new Date(w.lastCheck).toLocaleString() : "noch nie"}</div></div><button class="ib no" data-unwatch="${esc(uri)}" title="Nicht mehr beobachten">✕</button></div>`).join("")}</div>`
+      ? `<div role="group" aria-labelledby="pmx-watched-label"><label id="pmx-watched-label">Beobachtet</label>${wl.map(([uri, w]) => `<div class="trk"><div class="meta"><div>${esc(w.name)}</div><div class="muted">${w.mode === "auto" ? "automatisch hinzufügen" : "mit Bestätigung"} · zuletzt geprüft: ${w.lastCheck ? new Date(w.lastCheck).toLocaleString() : "noch nie"}</div></div><button class="ib no" data-unwatch="${esc(uri)}" title="Nicht mehr beobachten">✕</button></div>`).join("")}</div>`
       : `<div class="muted">Noch keine Playlist wird beobachtet.</div>`;
-    html += `<div><label>Gefundene Songs (${pending.length})</label><div class="list">${pending
-      .map((p, i) => `<div class="trk"><button class="ib" data-pplay="${i}">▶</button>${trackMeta(p.track)}<div class="side">für „${esc(p.plName)}“</div>
+    html += `<div role="group" aria-labelledby="pmx-pending-label"><label id="pmx-pending-label">Gefundene Songs (${pending.length})</label><div class="list">${pending
+      .map((p, i) => `<div class="trk"><button class="ib" data-pplay="${i}" aria-label="Anhören" title="Anhören">▶</button>${trackMeta(p.track)}<div class="side">für „${esc(p.plName)}“</div>
         <button class="ib yes" data-paccept="${i}" title="Hinzufügen">✓</button><button class="ib no" data-preject="${i}" title="Ablehnen">✕</button></div>`)
       .join("") || `<div class="muted">Nichts Neues.</div>`}</div></div>
       <div class="actions"><button class="btn sec" id="pmx-checknow" ${wl.length ? "" : "disabled"}>Jetzt prüfen</button></div>`;
@@ -2927,12 +2927,12 @@
     if (state.mode === "pending") return renderPending();
     root.innerHTML = modeTabs() + `
       <div>
-        <label>Thema</label>
+        <label for="pmx-theme">Thema</label>
         <input type="text" id="pmx-theme" placeholder="z. B. Herbst, Sommerabend am See, Deep House" value="${esc(state.theme)}">
         <div class="hint">Damit werden passende Playlists und Songs gesucht.</div>
       </div>
       <div class="ac">
-        <label>Künstler oder Songs als Vorlage (optional)</label>
+        <label for="pmx-search">Künstler oder Songs als Vorlage (optional)</label>
         <input type="text" id="pmx-search" placeholder="Namen tippen – Vorschläge erscheinen automatisch" autocomplete="off">
         <div class="drop" id="pmx-drop"></div>
         <div class="chips" id="pmx-chips"></div>
@@ -2941,7 +2941,7 @@
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between">
           <b>Künstler-Vorschläge</b>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <select id="pmx-afilter" style="width:auto">
+            <select id="pmx-afilter" aria-label="Künstler-Vorschläge filtern" style="width:auto">
               ${[["all", "Alle passenden"], ["new", "Nur neue Künstler"], ["taste", "Aus meinem Geschmack"]].map(([v, l]) => `<option value="${v}" ${state.artistFilter === v ? "selected" : ""}>${l}</option>`).join("")}
             </select>
             <button class="btn sec" id="pmx-asugg">Vorschlagen</button>
@@ -2950,40 +2950,40 @@
         <div class="chips" id="pmx-asl"></div>
       </div>
       <div class="grid">
-        <div><label>Name der Playlist</label><input type="text" id="pmx-name" placeholder="z. B. Herbst Mix" value="${esc(state.name)}"></div>
-        <div><label>Anzahl Songs</label><input type="number" id="pmx-count" min="5" max="100" value="${state.count}"></div>
-        <div><label>Max. pro Künstler</label>
+        <div><label for="pmx-name">Name der Playlist</label><input type="text" id="pmx-name" placeholder="z. B. Herbst Mix" value="${esc(state.name)}"></div>
+        <div><label for="pmx-count">Anzahl Songs</label><input type="number" id="pmx-count" min="5" max="100" value="${state.count}"></div>
+        <div><label for="pmx-maxart">Max. pro Künstler</label>
           <select id="pmx-maxart" title="Wie viele Songs desselben Künstlers höchstens vorkommen">
             ${[[1, "1"], [2, "2"], [3, "3"], [5, "5"], [8, "8"], [99, "egal"]].map(([v, l]) => `<option value="${v}" ${state.maxPerArtist === v ? "selected" : ""}>${l}</option>`).join("")}
           </select></div>
-        <div><label>Energieverlauf</label>
+        <div><label for="pmx-energy">Energieverlauf</label>
           <select id="pmx-energy">
             <option value="rise" ${state.energyMode === "rise" ? "selected" : ""}>Aufbauend (DJ-Set)</option>
             <option value="steady" ${state.energyMode === "steady" ? "selected" : ""}>Gleichmäßig</option>
             <option value="free" ${state.energyMode === "free" ? "selected" : ""}>Nur beste Übergänge</option>
           </select></div>
-        <div><label>Übergangslänge</label>
+        <div><label for="pmx-len">Übergangslänge</label>
           <select id="pmx-len">
             ${[["short", "Eher kurz"], ["balanced", "Ausgewogen"], ["long", "Eher länger"], ["xlong", "Möglichst lang"]].map(([v, l]) => `<option value="${v}" ${state.lenPref === v ? "selected" : ""}>${l}</option>`).join("")}
           </select></div>
-        <div><label>Gründlichkeit</label>
+        <div><label for="pmx-depth">Gründlichkeit</label>
           <select id="pmx-depth">
             ${[[5, "Schnell"], [20, "Gründlich"], [60, "Sehr gründlich"], [180, "Extrem gründlich (dauert)"]].map(([v, l]) => `<option value="${v}" ${state.depth === v ? "selected" : ""}>${l}</option>`).join("")}
           </select></div>
-          <div><label>Tempo (BPM)</label>
+          <div><label for="pmx-bpm">Tempo (BPM)</label>
             <select id="pmx-bpm" title="Spotify mischt im Takt, wenn sich das Tempo um höchstens etwa 8 % unterscheidet">
               ${[["fit", "Im Takt, wenn es passt"], ["strict", "Möglichst alles im Takt"]].map(([v, l]) => `<option value="${v}" ${state.bpmMode === v ? "selected" : ""}>${l}</option>`).join("")}
             </select></div>
       </div>
       <div>
-        <label>Mischung: <span id="pmx-mixlbl"></span></label>
+        <label for="pmx-ratio">Mischung: <span id="pmx-mixlbl"></span></label>
         <input type="range" id="pmx-ratio" min="0" max="100" step="10" value="${state.themeMix}" style="width:100%">
         <div class="hint">Links: Songs passend zu deinen Künstlern · Rechts: typische Songs zum Thema</div>
       </div>
       <div class="note learn">
         <div><b>Dein Mix-Stil</b><br><span class="muted">${esc(learnSummary())}</span></div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <label class="chk"><input type="checkbox" id="pmx-public"> auch öffentliche Mixe</label>
+          <label class="chk" for="pmx-public"><input type="checkbox" id="pmx-public"> auch öffentliche Mixe</label>
           <button class="btn sec" id="pmx-learn">Aus Mixen lernen</button>
         </div>
       </div>
