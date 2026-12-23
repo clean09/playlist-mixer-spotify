@@ -52,7 +52,7 @@ async function loadPlanner() {
   const marker = built.indexOf("Playlist anlegen und Übergänge schreiben");
   assert.ok(marker > 0, "Abschnitts-Überschrift nicht gefunden");
   const cut = built.lastIndexOf("  // ------", marker);
-  const code = built.slice(0, cut) + "\n  globalThis.__planner = { buildAnalysis, planPair, songKey, shapeVolume, curveAt, KIND };\n})();";
+  const code = built.slice(0, cut) + "\n  globalThis.__planner = { buildAnalysis, planPair, songKey, shapeVolume, curveAt, KIND, pbFields, bytes: (...values) => new Uint8Array(values) };\n})();";
   const empty = async () => null;
   const Spicetify = {
     Player: {}, PopupModal: {}, Topbar: {}, GraphQL: { Definitions: {} },
@@ -102,7 +102,7 @@ test("Song-Schlüssel ignorieren Versionssuffixe, nicht den Künstler", async ()
 });
 
 // künstliches Lied: gleichmäßiges Raster, ruhiges Intro und Outro, kein Gesang
-function song(planner, name, bpm, dur = 200) {
+function song(planner, name, bpm, dur = 200, extra = {}) {
   const { buildAnalysis, KIND } = planner;
   const beat = 60 / bpm, beats = [];
   for (let i = 0; i * beat < dur - 1; i++) beats.push({ time: i * beat, value: (i % 4) + 1 });
@@ -116,10 +116,56 @@ function song(planner, name, bpm, dur = 200) {
     [KIND.BEATS]: { beats },
     [KIND.ATTR]: { bpm, key: { camelotKey: { value: "8A" } } },
     [KIND.WAVE]: { sampleWindowSizeMs: 20, lows: wave(0.7), mids: wave(0.6), highs: wave(0.5) },
+    ...extra,
   });
   assert.ok(track.ana.ok, "künstliche Analyse unbrauchbar");
   return track;
 }
+
+test("truncated vocal and transition blocks do not abort track analysis", async () => {
+  const planner = await loadPlanner();
+  const { bytes, KIND } = planner;
+  const track = song(planner, "truncated", 120, 200, {
+    [KIND.VOCALS]: bytes(0x0d, 0x00),
+    [KIND.POINTS]: bytes(0x0a, 0x02, 0x0d, 0x00),
+  });
+  assert.ok(track.ana.ok);
+  assert.ok(!track.ana.hasVoc);
+  assert.ok(track.ana.voc.every((v) => v === 0));
+  assert.equal(track.ana.points.length, 0);
+});
+
+test("complete protobuf fields survive an incomplete final field", async () => {
+  const { pbFields, bytes } = await loadPlanner();
+  const values = (data) => Array.from(pbFields(data), ({ f, v }) => [f, v]);
+  for (const tail of [
+    [0x80], // unterminated key
+    [0x10, 0x80], // unterminated varint value
+    [0x11, 0x00], // truncated fixed64
+    [0x15, 0x00], // truncated fixed32
+    [0x12, 0x80], // unterminated length
+    [0x12, 0x03, 0x00], // truncated payload
+  ]) {
+    assert.deepEqual(values(bytes(0x08, 0x96, 0x01, ...tail)), [[1, 150]], String(tail));
+  }
+  // Backing buffer contains more bytes than this view: they are not part of the field.
+  assert.deepEqual(values(bytes(0x0d, 0x00, 0x00, 0x00, 0x00).subarray(0, 2)), []);
+});
+
+test("valid vocal and transition metadata stays usable", async () => {
+  const planner = await loadPlanner();
+  const { bytes, KIND, pbFields } = planner;
+  assert.deepEqual(Array.from(pbFields(bytes(0x08, 0x96, 0x01)), ({ f, v }) => [f, v]), [[1, 150]]);
+  const fixed = bytes(0x09, 0, 0, 0, 0, 0, 0, 0xf0, 0x3f, 0x15, 0, 0, 0, 0x40);
+  assert.deepEqual(Array.from(pbFields(fixed), ({ f, v }) => [f, v]), [[1, 1], [2, 2]]);
+  const track = song(planner, "valid", 120, 200, {
+    [KIND.VOCALS]: bytes(0x08, 0x64, 0x20, 0x0a, 0x2a, 0x02, 50, 100),
+    [KIND.POINTS]: bytes(0x0a, 0x06, 0x08, 1, 0x10, 100, 0x18, 2),
+  });
+  assert.ok(track.ana.hasVoc);
+  assert.ok(track.ana.voc.some((v) => v > 0));
+  assert.deepEqual(Array.from(track.ana.points, ({ type, t, w }) => [type, t, w]), [[1, 0.1, 2]]);
+});
 
 test("zwei tempogleiche Lieder: Übergang im Takt", async () => {
   const planner = await loadPlanner();

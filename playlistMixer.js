@@ -601,16 +601,38 @@
     const out = [];
     let p = 0;
     const varint = () => {
-      let r = 0, s = 0, b;
-      do { b = u8[p++]; r += (b & 0x7f) * 2 ** s; s += 7; } while (b & 0x80 && p < u8.length);
-      return r;
+      let r = 0, s = 0;
+      while (p < u8.length) {
+        const b = u8[p++];
+        r += (b & 0x7f) * 2 ** s; s += 7;
+        if (!(b & 0x80)) return r;
+      }
+      return null;
     };
+    // A damaged block can still contain complete fields; stop at the first incomplete one.
+    // Check the length of the view, not the backing buffer (a nested field may be a subarray).
     while (p < u8.length) {
-      const key = varint(), f = Math.floor(key / 8), wt = key & 7;
-      if (wt === 0) out.push({ f, v: varint() });
-      else if (wt === 1) { out.push({ f, v: new DataView(u8.buffer, u8.byteOffset + p, 8).getFloat64(0, true) }); p += 8; }
-      else if (wt === 5) { out.push({ f, v: new DataView(u8.buffer, u8.byteOffset + p, 4).getFloat32(0, true) }); p += 4; }
-      else if (wt === 2) { const len = varint(); out.push({ f, v: u8.subarray(p, p + len) }); p += len; }
+      const key = varint();
+      if (key === null) break;
+      const f = Math.floor(key / 8), wt = key & 7;
+      if (wt === 0) {
+        const v = varint();
+        if (v === null) break;
+        out.push({ f, v });
+      }
+      else if (wt === 1) {
+        if (u8.length - p < 8) break;
+        out.push({ f, v: new DataView(u8.buffer, u8.byteOffset + p, 8).getFloat64(0, true) }); p += 8;
+      }
+      else if (wt === 5) {
+        if (u8.length - p < 4) break;
+        out.push({ f, v: new DataView(u8.buffer, u8.byteOffset + p, 4).getFloat32(0, true) }); p += 4;
+      }
+      else if (wt === 2) {
+        const len = varint();
+        if (!Number.isSafeInteger(len) || len > u8.length - p) break;
+        out.push({ f, v: u8.subarray(p, p + len) }); p += len;
+      }
       else break;
     }
     return out;
@@ -679,6 +701,7 @@
       for (const e of pbFields(pb)) {
         if (e.f !== 1 || !(e.v instanceof Uint8Array)) continue;
         const g = pbFields(e.v);
+        if (!g.length) continue;
         A.points.push({ type: g.find((x) => x.f === 1)?.v, t: (g.find((x) => x.f === 2)?.v || 0) / 1000, w: g.find((x) => x.f === 3)?.v || 0 });
       }
     // Phrasen: Taktanfänge im 4er-/8er-Raster + Stellen, an denen sich die Energie deutlich ändert
