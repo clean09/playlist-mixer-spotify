@@ -67,6 +67,9 @@ test("track seeds preserve Spotify artists through conversion and diversity sele
   assert.equal(chosen.picked[0].uri, candidate.uri);
   assert.equal(chosen.short.length, 0);
 
+  const limited = pickDiverse([candidate], 1, [{ track, uri: seed.uri }], 1, []);
+  assert.equal(limited.picked.length, 0);
+
   assert.match(read("src/70-oberflaeche.js"), /sub: t\.artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists: t\.artists/);
   assert.match(read("src/95-start.js"), /const artists = artistsFromGql\(t\)/);
   assert.match(read("src/95-start.js"), /sub: artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists,/);
