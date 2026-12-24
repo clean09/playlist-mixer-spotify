@@ -103,13 +103,22 @@
   // ---------------------------------------------------------------------------
   // Spotify-Daten (nur interne Schnittstellen des Clients – die Web-API ist für Erweiterungen gesperrt)
   // ---------------------------------------------------------------------------
+  function artistsFromGql(t) {
+    const artists = (t?.artists?.items || []).map((a) => ({ name: a.profile?.name || "", uri: a.uri })).filter((a) => a.name);
+    if (!artists.length) {
+      const first = t?.firstArtist?.items?.[0];
+      if (first?.profile?.name) artists.push({ name: first.profile.name, uri: first.uri });
+    }
+    return artists;
+  }
+
   function trackFromGql(t) {
     if (!t?.uri?.startsWith("spotify:track:")) return null;
     return {
       uri: t.uri,
       id: idOf(t.uri),
       name: t.name,
-      artists: (t.artists?.items || []).map((a) => ({ name: a.profile?.name, uri: a.uri })),
+      artists: artistsFromGql(t),
       image: t.albumOfTrack?.coverArt?.sources?.slice().sort((a, b) => (a.width || 0) - (b.width || 0))[0]?.url || "",
       duration: (t.duration?.totalMilliseconds || 0) / 1000,
     };

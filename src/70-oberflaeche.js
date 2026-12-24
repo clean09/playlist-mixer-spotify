@@ -189,7 +189,7 @@
         if (my !== reqId || !r) return;
         results = [
           ...r.artists.slice(0, 5),
-          ...r.tracks.slice(0, 5).map((t) => ({ type: "track", uri: t.uri, id: t.id, name: t.name, sub: t.artists.map((a) => a.name).join(", "), image: t.image })),
+          ...r.tracks.slice(0, 5).map((t) => ({ type: "track", uri: t.uri, id: t.id, name: t.name, sub: t.artists.map((a) => a.name).join(", "), artists: t.artists, image: t.image })),
         ];
         sel = 0;
         showDrop();
@@ -227,7 +227,7 @@
         const sorted = await collectCandidates();
         const seedTracks = state.seeds
           .filter((s) => s.type === "track")
-          .map((s) => ({ track: { uri: s.uri, id: s.id, name: s.name, artists: s.sub.split(", ").map((n) => ({ name: n })), image: s.image, duration: 0 }, score: 99, reasons: new Set(["Deine Vorlage"]), accepted: true }));
+          .map((s) => ({ track: seedTrackToTrack(s), score: 99, reasons: new Set(["Deine Vorlage"]), accepted: true }));
         const focus = state.seeds.filter((x) => x.type === "artist" && x.want > 0).map((x) => ({ name: x.name.toLowerCase(), want: x.want }));
         const { picked, rest, short } = pickDiverse(sorted, Math.max(0, state.count - seedTracks.length), seedTracks, state.maxPerArtist, focus);
         if (short.length) notify("Weniger Songs gefunden als gewünscht: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} von ${x.want})`).join(", "));

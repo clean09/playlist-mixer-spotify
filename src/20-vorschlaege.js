@@ -3,6 +3,21 @@
   // ---------------------------------------------------------------------------
   const MAX_PER_ARTIST = 3;
   const artistKey = (t) => (t.artists[0]?.name || "").toLowerCase();
+  function seedTrackToTrack(s) {
+    const artists = Array.isArray(s?.artists)
+      ? s.artists.map((a) => typeof a === "string" ? { name: a } : a).filter((a) => a?.name)
+      : [];
+    return {
+      uri: s?.uri,
+      id: s?.id,
+      name: s?.name,
+      artists: artists.length ? artists : (s?.sub ? [{ name: s.sub }] : []),
+      image: s?.image,
+      duration: 0,
+    };
+  }
+
+  const seedTrackArtists = (s) => seedTrackToTrack(s).artists.map((a) => a.name);
 
   async function collectCandidates() {
     const pool_ = new Map();
@@ -20,7 +35,7 @@
     const hasSeeds = state.seeds.length > 0;
     // "Umfeld" der Vorlagen: Vorlage-Künstler, ähnliche Künstler und Künstler aus dem Radio
     const sphere = new Set(seedArtists.map((a) => a.name.toLowerCase()));
-    state.seeds.filter((s) => s.type === "track").forEach((s) => s.sub.split(", ").forEach((n) => sphere.add(n.toLowerCase())));
+    state.seeds.filter((s) => s.type === "track").forEach((s) => seedTrackArtists(s).forEach((n) => sphere.add(n.toLowerCase())));
     const inSphere = (t) => t.artists.some((a) => sphere.has((a.name || "").toLowerCase()));
 
     // 1) Vorlagen: Radio, Top-Songs, ähnliche Künstler

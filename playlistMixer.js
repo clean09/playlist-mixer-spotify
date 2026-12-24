@@ -103,13 +103,22 @@
   // ---------------------------------------------------------------------------
   // Spotify-Daten (nur interne Schnittstellen des Clients – die Web-API ist für Erweiterungen gesperrt)
   // ---------------------------------------------------------------------------
+  function artistsFromGql(t) {
+    const artists = (t?.artists?.items || []).map((a) => ({ name: a.profile?.name || "", uri: a.uri })).filter((a) => a.name);
+    if (!artists.length) {
+      const first = t?.firstArtist?.items?.[0];
+      if (first?.profile?.name) artists.push({ name: first.profile.name, uri: first.uri });
+    }
+    return artists;
+  }
+
   function trackFromGql(t) {
     if (!t?.uri?.startsWith("spotify:track:")) return null;
     return {
       uri: t.uri,
       id: idOf(t.uri),
       name: t.name,
-      artists: (t.artists?.items || []).map((a) => ({ name: a.profile?.name, uri: a.uri })),
+      artists: artistsFromGql(t),
       image: t.albumOfTrack?.coverArt?.sources?.slice().sort((a, b) => (a.width || 0) - (b.width || 0))[0]?.url || "",
       duration: (t.duration?.totalMilliseconds || 0) / 1000,
     };
@@ -278,6 +287,21 @@
   // ---------------------------------------------------------------------------
   const MAX_PER_ARTIST = 3;
   const artistKey = (t) => (t.artists[0]?.name || "").toLowerCase();
+  function seedTrackToTrack(s) {
+    const artists = Array.isArray(s?.artists)
+      ? s.artists.map((a) => typeof a === "string" ? { name: a } : a).filter((a) => a?.name)
+      : [];
+    return {
+      uri: s?.uri,
+      id: s?.id,
+      name: s?.name,
+      artists: artists.length ? artists : (s?.sub ? [{ name: s.sub }] : []),
+      image: s?.image,
+      duration: 0,
+    };
+  }
+
+  const seedTrackArtists = (s) => seedTrackToTrack(s).artists.map((a) => a.name);
 
   async function collectCandidates() {
     const pool_ = new Map();
@@ -295,7 +319,7 @@
     const hasSeeds = state.seeds.length > 0;
     // "Umfeld" der Vorlagen: Vorlage-Künstler, ähnliche Künstler und Künstler aus dem Radio
     const sphere = new Set(seedArtists.map((a) => a.name.toLowerCase()));
-    state.seeds.filter((s) => s.type === "track").forEach((s) => s.sub.split(", ").forEach((n) => sphere.add(n.toLowerCase())));
+    state.seeds.filter((s) => s.type === "track").forEach((s) => seedTrackArtists(s).forEach((n) => sphere.add(n.toLowerCase())));
     const inSphere = (t) => t.artists.some((a) => sphere.has((a.name || "").toLowerCase()));
 
     // 1) Vorlagen: Radio, Top-Songs, ähnliche Künstler
@@ -3104,7 +3128,7 @@
         if (my !== reqId || !r) return;
         results = [
           ...r.artists.slice(0, 5),
-          ...r.tracks.slice(0, 5).map((t) => ({ type: "track", uri: t.uri, id: t.id, name: t.name, sub: t.artists.map((a) => a.name).join(", "), image: t.image })),
+          ...r.tracks.slice(0, 5).map((t) => ({ type: "track", uri: t.uri, id: t.id, name: t.name, sub: t.artists.map((a) => a.name).join(", "), artists: t.artists, image: t.image })),
         ];
         sel = 0;
         showDrop();
@@ -3142,7 +3166,7 @@
         const sorted = await collectCandidates();
         const seedTracks = state.seeds
           .filter((s) => s.type === "track")
-          .map((s) => ({ track: { uri: s.uri, id: s.id, name: s.name, artists: s.sub.split(", ").map((n) => ({ name: n })), image: s.image, duration: 0 }, score: 99, reasons: new Set(["Deine Vorlage"]), accepted: true }));
+          .map((s) => ({ track: seedTrackToTrack(s), score: 99, reasons: new Set(["Deine Vorlage"]), accepted: true }));
         const focus = state.seeds.filter((x) => x.type === "artist" && x.want > 0).map((x) => ({ name: x.name.toLowerCase(), want: x.want }));
         const { picked, rest, short } = pickDiverse(sorted, Math.max(0, state.count - seedTracks.length), seedTracks, state.maxPerArtist, focus);
         if (short.length) notify("Weniger Songs gefunden als gewünscht: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} von ${x.want})`).join(", "));
@@ -6081,8 +6105,8 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.);vec4 o=vec4(0.);
     new Item("Playlist Mixer: neue Playlist aus diesem Song", async ([u]) => {
       const r = await safe(() => G.Request(G.Definitions.getTrack, { uri: u }));
       const t = r?.data?.trackUnion;
-      const artist = t?.firstArtist?.items?.[0]?.profile?.name || t?.artists?.items?.[0]?.profile?.name || "";
-      openMixer({ mode: "new", seed: { type: "track", uri: u, id: idOf(u), name: t?.name || "Song", sub: artist, image: t?.albumOfTrack?.coverArt?.sources?.[0]?.url || "" } });
+      const artists = artistsFromGql(t);
+      openMixer({ mode: "new", seed: { type: "track", uri: u, id: idOf(u), name: t?.name || "Song", sub: artists.map((a) => a.name).join(", "), artists, image: t?.albumOfTrack?.coverArt?.sources?.[0]?.url || "" } });
     }, (uris) => one(uris, "track"), icon).register();
   }
 })();

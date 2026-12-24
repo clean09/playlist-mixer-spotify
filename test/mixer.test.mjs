@@ -18,6 +18,59 @@ test("playlistMixer.js passt zu src/", () => {
   assert.ok(built === joined(), "bitte `npm run build` ausführen");
 });
 
+
+test("track seeds preserve Spotify artists through conversion and diversity selection", () => {
+  const kernel = read("src/00-kern.js");
+  const gqlStart = kernel.indexOf("  function artistsFromGql(t) {");
+  const gqlEnd = kernel.indexOf("\n\n  function trackFromGql", gqlStart);
+  assert.ok(gqlStart >= 0 && gqlEnd > gqlStart, "production Spotify artist mapper not found");
+  const gqlSandbox = {};
+  vm.runInNewContext(`${kernel.slice(gqlStart, gqlEnd)}; globalThis.artistsFromGql = artistsFromGql;`, gqlSandbox);
+  const artistsFromGql = gqlSandbox.artistsFromGql;
+  assert.deepEqual(JSON.parse(JSON.stringify(artistsFromGql({ artists: { items: [
+    { profile: { name: "Tyler, The Creator" }, uri: "spotify:artist:tyler" },
+    { profile: { name: "The Weeknd" }, uri: "spotify:artist:weeknd" },
+  ] } }))), [
+    { name: "Tyler, The Creator", uri: "spotify:artist:tyler" },
+    { name: "The Weeknd", uri: "spotify:artist:weeknd" },
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(artistsFromGql({ artists: { items: [] }, firstArtist: { items: [{ profile: { name: "Fallback Artist" }, uri: "spotify:artist:fallback" }] } }))), [
+    { name: "Fallback Artist", uri: "spotify:artist:fallback" },
+  ]);
+  assert.deepEqual(Array.from(artistsFromGql({})), []);
+
+  const suggestion = read("src/20-vorschlaege.js");
+  const helperStart = suggestion.indexOf("  const MAX_PER_ARTIST = 3;");
+  const helperEnd = suggestion.indexOf("\n\n  async function collectCandidates", helperStart);
+  const pickStart = suggestion.indexOf("  function pickDiverse(");
+  const pickEnd = suggestion.length;
+  assert.ok(helperStart >= 0 && helperEnd > helperStart && pickStart > helperEnd && pickEnd > pickStart, "production seed/diversity helpers not found");
+  const sandbox = {};
+  vm.runInNewContext(`${suggestion.slice(helperStart, helperEnd)}\n${suggestion.slice(pickStart, pickEnd)}; globalThis.helpers = { seedTrackToTrack, seedTrackArtists, pickDiverse };`, sandbox);
+  const { seedTrackToTrack, seedTrackArtists, pickDiverse } = sandbox.helpers;
+
+  const seed = { type: "track", uri: "spotify:track:seed", id: "seed", name: "Seed", sub: "Tyler, The Creator, The Weeknd", artists: [
+    { name: "Tyler, The Creator", uri: "spotify:artist:tyler" },
+    { name: "The Weeknd", uri: "spotify:artist:weeknd" },
+  ] };
+  const track = JSON.parse(JSON.stringify(seedTrackToTrack(seed)));
+  assert.deepEqual(track.artists, seed.artists);
+  assert.deepEqual(Array.from(seedTrackArtists(seed)), ["Tyler, The Creator", "The Weeknd"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(seedTrackToTrack({ ...seed, artists: [] }).artists)), [{ name: seed.sub }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(seedTrackToTrack({ ...seed, artists: undefined, sub: "" }).artists)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(seedTrackToTrack({ ...seed, artists: undefined, sub: "Old One, Old Two" }).artists)), [{ name: "Old One, Old Two" }]);
+
+  const pick = (track, uri) => ({ track, uri });
+  const candidate = pick({ artists: [{ name: "Tyler, The Creator" }] }, "spotify:track:candidate");
+  const chosen = pickDiverse([candidate], 1, [{ track, uri: seed.uri }], 3, [{ name: "tyler, the creator", want: 1 }]);
+  assert.equal(chosen.picked.length, 1);
+  assert.equal(chosen.picked[0].uri, candidate.uri);
+  assert.equal(chosen.short.length, 0);
+
+  assert.match(read("src/70-oberflaeche.js"), /sub: t\.artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists: t\.artists/);
+  assert.match(read("src/95-start.js"), /const artists = artistsFromGql\(t\)/);
+  assert.match(read("src/95-start.js"), /sub: artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists,/);
+});
 test("keine lokalen Zusatzdienste in den ausgelieferten Dateien", () => {
   const banned = [/8790/, /8791/, /8792/, /yt-dlp/i, /youtube/i, /\bMIX_NET\s*=/];
   const shipped = ["playlistMixer.js", "install.ps1", "uninstall.ps1", "CustomApps/playlist-mixer/index.js",

@@ -144,8 +144,8 @@
     new Item("Playlist Mixer: neue Playlist aus diesem Song", async ([u]) => {
       const r = await safe(() => G.Request(G.Definitions.getTrack, { uri: u }));
       const t = r?.data?.trackUnion;
-      const artist = t?.firstArtist?.items?.[0]?.profile?.name || t?.artists?.items?.[0]?.profile?.name || "";
-      openMixer({ mode: "new", seed: { type: "track", uri: u, id: idOf(u), name: t?.name || "Song", sub: artist, image: t?.albumOfTrack?.coverArt?.sources?.[0]?.url || "" } });
+      const artists = artistsFromGql(t);
+      openMixer({ mode: "new", seed: { type: "track", uri: u, id: idOf(u), name: t?.name || "Song", sub: artists.map((a) => a.name).join(", "), artists, image: t?.albumOfTrack?.coverArt?.sources?.[0]?.url || "" } });
     }, (uris) => one(uris, "track"), icon).register();
   }
 })();
