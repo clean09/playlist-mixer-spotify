@@ -48,11 +48,11 @@ test("Formular-Beschriftungen sind mit ihren Feldern verbunden", () => {
 
 // Lädt den Teil der Erweiterung bis einschließlich Planer (alles vor dem Schreiben der Playlists)
 // in eine eigene Umgebung mit nachgebautem Spotify.
-async function loadPlanner() {
+async function loadPlanner({ runTimers = false } = {}) {
   const marker = built.indexOf("Playlist anlegen und Übergänge schreiben");
   assert.ok(marker > 0, "Abschnitts-Überschrift nicht gefunden");
   const cut = built.lastIndexOf("  // ------", marker);
-  const code = built.slice(0, cut) + "\n  globalThis.__planner = { buildAnalysis, planPair, songKey, shapeVolume, curveAt, KIND, pbFields, bytes: (...values) => new Uint8Array(values) };\n})();";
+  const code = built.slice(0, cut) + "\n  globalThis.__planner = { buildAnalysis, planPair, optimizeMix, arcCost, songKey, shapeVolume, curveAt, KIND, pbFields, bytes: (...values) => new Uint8Array(values) };\n})();";
   const empty = async () => null;
   const Spicetify = {
     Player: {}, PopupModal: {}, Topbar: {}, GraphQL: { Definitions: {} },
@@ -64,7 +64,9 @@ async function loadPlanner() {
   const ctx = vm.createContext({
     window: { Spicetify }, Spicetify, console: { log() {}, warn() {}, error() {} },
     localStorage: { getItem: () => null, setItem() {} },
-    setTimeout: () => 0, setInterval: () => 0, clearTimeout() {}, clearInterval() {},
+    setTimeout: runTimers ? setTimeout : () => 0,
+    clearTimeout: runTimers ? clearTimeout : () => {},
+    setInterval: () => 0, clearInterval() {},
   });
   vm.runInContext(code, ctx);
   assert.ok(ctx.__planner, "Planer wurde nicht geladen");
@@ -99,6 +101,51 @@ test("Song-Schlüssel ignorieren Versionssuffixe, nicht den Künstler", async ()
   assert.equal(key("[Opening] (Live) - Remastered"), key("[Opening]"));
   assert.notEqual(key("[Opening] (Live) - Remastered"), key(""));
   assert.notEqual(key("Hello"), key("Hello", "Other Artist"));
+});
+
+// Synthetic feature metadata only: zero seconds skips the randomized search phase.
+test("optimizeMix preserves every track, ordered blocks and pinned positions", async () => {
+  const { optimizeMix } = await loadPlanner({ runTimers: true });
+  const tracks = [0.2, 0.9, 0.3, 0.8, 0.5, 0.6].map((energy, id) => ({
+    id, artists: [{ name: "artist" + id }], feat: { energy },
+  }));
+  const out = await optimizeMix(tracks, 0, undefined, {
+    blocks: [[0, 1], [2], [3], [4], [5]],
+    pinned: new Map([[5, 0]]),
+  });
+  const ids = Array.from(out, (t) => t.id);
+  assert.deepEqual([...ids].sort((a, b) => a - b), tracks.map((t) => t.id));
+  assert.equal(ids[0], 5);
+  assert.equal(ids.indexOf(1), ids.indexOf(0) + 1);
+});
+
+test("optimizeMix respects a block whose order differs from the input", async () => {
+  const { optimizeMix } = await loadPlanner({ runTimers: true });
+  const tracks = [0.2, 0.9, 0.3, 0.8, 0.5, 0.6].map((energy, id) => ({
+    id, artists: [{ name: "artist" + id }], feat: { energy },
+  }));
+  const out = await optimizeMix(tracks, 0, undefined, {
+    blocks: [[0], [3, 1], [2], [4], [5]],
+    pinned: new Map([[5, 0]]),
+  });
+  const ids = Array.from(out, (t) => t.id);
+  assert.deepEqual([...ids].sort((a, b) => a - b), tracks.map((t) => t.id));
+  assert.equal(ids[0], 5);
+  assert.equal(ids.indexOf(1), ids.indexOf(3) + 1);
+});
+
+test("optimizeMix separates same-artist tracks when all other costs tie", async () => {
+  const { optimizeMix, arcCost } = await loadPlanner({ runTimers: true });
+  const tracks = ["same", "same", "other"].map((name, id) => ({
+    id, artists: [{ name }], feat: { energy: 0.5 },
+  }));
+  const [a, b, c] = tracks;
+  // Equal energies isolate the penalty for an adjacent pair by the same artist.
+  assert.equal(arcCost([a, b, c]), arcCost([a, c, b]) + 1.5);
+  const out = await optimizeMix(tracks, 0);
+  const ids = Array.from(out, (t) => t.id);
+  assert.deepEqual([...ids].sort((a, b) => a - b), [0, 1, 2]);
+  assert.equal(ids[1], 2);
 });
 
 // künstliches Lied: gleichmäßiges Raster, ruhiges Intro und Outro, kein Gesang
