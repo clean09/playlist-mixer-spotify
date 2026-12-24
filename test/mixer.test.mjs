@@ -219,3 +219,16 @@ test("eine unbekannte Lautstärkeskala wird auch bei Gesang nicht angepasst", as
   const { shapeVolume } = await loadPlanner();
   assert.equal(vocalTransition(shapeVolume, { incomingEnd: 2 }), null);
 });
+
+test("lyric events only match whole words and long-keyword prefixes", () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(read("src/80-viz-kern.js") + "\nglobalThis.ev = lyricEvents;", ctx);
+  const ev = (line) => JSON.parse(JSON.stringify(ctx.ev(line)));
+  assert.deepEqual(ev("I heard your voice"), { fx: [], mood: 0 });
+  assert.deepEqual(ev("Waiting for the train"), { fx: [], mood: 0 });
+  assert.deepEqual(ev("I'm totally yours"), { fx: [], mood: 0 });
+  assert.deepEqual(ev("One shot"), { fx: ["flash"], mood: 0 });
+  assert.deepEqual(ev("ice and rain"), { fx: ["cool"], mood: 0 });
+  assert.deepEqual(ev("my heart is on fire"), { fx: ["warm"], mood: 0 });
+  assert.deepEqual(ev("tears and Sonnenschein"), { fx: ["cool", "warm"], mood: 0 });
+});
