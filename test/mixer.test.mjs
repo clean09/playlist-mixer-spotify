@@ -392,3 +392,14 @@ for (const [name, close] of [
     assert.equal(box.drop.innerHTML, "");
   });
 }
+
+test("vizDetectTheme detects short words in hyphenated names without breaking multi-word or substring rules", () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(`${read("src/80-viz-kern.js")}\nglobalThis.vizDetectTheme = vizDetectTheme; globalThis.vizThemeCount = vizThemeCount;`, ctx);
+  assert.equal(ctx.vizDetectTheme([{ text: "Deutsch-Rap", w: 3, cap: 2 }]), "stadt");
+  assert.equal(ctx.vizDetectTheme([{ text: "Love-Songs", w: 3, cap: 2 }]), "liebe");
+  assert.equal(ctx.vizDetectTheme([{ text: "80s-Hits", w: 3, cap: 2 }]), "retro");
+  assert.equal(ctx.vizDetectTheme([{ text: "lo-fi beats", w: 3, cap: 2 }]), "chill");
+  assert.equal(ctx.vizDetectTheme([{ text: "hip hop mix", w: 3, cap: 2 }]), "stadt");
+  assert.equal(ctx.vizThemeCount("season", ["sea"]), 0);
+});

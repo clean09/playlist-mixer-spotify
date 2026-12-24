@@ -3440,7 +3440,7 @@
   function vizThemeCount(text, words) {
     const low = (text || "").toLowerCase();
     if (!low) return 0;
-    const toks = low.split(/[^a-zäöüß0-9-]+/).filter(Boolean);
+    const toks = low.split(/[^a-zäöüß0-9]+/).filter(Boolean);
     let n = 0;
     for (const w of words) {
       if (w.includes(" ") || w.includes("-")) { let i = -1; while ((i = low.indexOf(w, i + 1)) >= 0) n++; }
