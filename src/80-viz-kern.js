@@ -102,9 +102,13 @@
   const LYRIC_POS = ["glück", "happy", "lach", "smile", "schön", "beautiful", "frei", "free", "party", "feiern", "good", "love", "liebe", "high"];
   const LYRIC_NEG = ["traurig", "sad", "allein", "alone", "schmerz", "pain", "dunkel", "dark", "tot", "dead", "hass", "hate", "lonely", "einsam", "verloren", "lost"];
   function lyricEvents(text) {
-    const s = " " + text.toLowerCase().replace(/[^\p{L}\s]/gu, " ") + " ";
-    const fx = LYRIC_FX.filter((g) => g.words.some((w) => s.includes(" " + w) || s.includes(w + " "))).map((g) => g.fx);
-    const pos = LYRIC_POS.filter((w) => s.includes(w)).length, neg = LYRIC_NEG.filter((w) => s.includes(w)).length;
+    const toks = (text || "").toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+    const hit = (words) => words.some((w) => {
+      const long = w.length >= 5;
+      return toks.some((t) => t === w || (long && t.startsWith(w)));
+    });
+    const fx = LYRIC_FX.filter((g) => hit(g.words)).map((g) => g.fx);
+    const pos = LYRIC_POS.filter((w) => hit([w])).length, neg = LYRIC_NEG.filter((w) => hit([w])).length;
     return { fx, mood: Math.max(-1, Math.min(1, (pos - neg) * 0.5)) };
   }
 
