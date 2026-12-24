@@ -231,4 +231,10 @@ test("lyric events only match whole words and long-keyword prefixes", () => {
   assert.deepEqual(ev("ice and rain"), { fx: ["cool"], mood: 0 });
   assert.deepEqual(ev("my heart is on fire"), { fx: ["warm"], mood: 0 });
   assert.deepEqual(ev("tears and Sonnenschein"), { fx: ["cool", "warm"], mood: 0 });
+  assert.deepEqual(ev("Counting stars"), { fx: ["sky"], mood: 0 });
+  assert.deepEqual(ev("We keep burning"), { fx: ["warm"], mood: 0 });
+  assert.deepEqual(ev("Ich muss weinen"), { fx: ["cool"], mood: 0 });
+  assert.deepEqual(ev("I'm flying"), { fx: ["sky"], mood: 0 });
+  assert.deepEqual(ev("Wir lachen"), { fx: [], mood: 0.5 });
+  assert.deepEqual(ev("start the hotel"), { fx: [], mood: 0 });
 });

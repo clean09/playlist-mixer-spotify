@@ -93,13 +93,13 @@
 
   // Lyrics: Schlüsselwörter lösen abstrakte Effekte aus, Stimmung der Zeile färbt kurz um
   const LYRIC_FX = [
-    { fx: "cool", words: ["regen", "rain", "träne", "tears", "tear", "wein", "cry", "storm", "sturm", "schnee", "snow", "kalt", "cold", "eis", "ice"] },
-    { fx: "warm", words: ["liebe", "love", "herz", "heart", "kuss", "kiss", "feuer", "fire", "flamme", "brenn", "burn", "heiß", "hot", "sonne", "sun"] },
-    { fx: "sky", words: ["stern", "star", "nacht", "night", "mond", "moon", "himmel", "sky", "galaxy", "fly", "flieg"] },
+    { fx: "cool", words: ["regen", "rain", "träne", "tears", "tear", "wein", "weinen", "weint", "cry", "storm", "sturm", "schnee", "snow", "kalt", "cold", "eis", "ice"] },
+    { fx: "warm", words: ["liebe", "love", "herz", "heart", "kuss", "kiss", "kisses", "feuer", "fire", "flamme", "brenn", "burn", "burning", "heiß", "hot", "sonne", "sun"] },
+    { fx: "sky", words: ["stern", "star", "stars", "nacht", "night", "mond", "moon", "moonlight", "himmel", "sky", "galaxy", "fly", "flying", "flieg"] },
     { fx: "gold", words: ["geld", "money", "cash", "gold", "racks", "rich", "reich", "diamant", "diamond", "euro", "dollar"] },
     { fx: "flash", words: ["blitz", "lightning", "boom", "bang", "explo", "crash", "shot", "knall"] },
   ];
-  const LYRIC_POS = ["glück", "happy", "lach", "smile", "schön", "beautiful", "frei", "free", "party", "feiern", "good", "love", "liebe", "high"];
+  const LYRIC_POS = ["glück", "happy", "lach", "lachen", "lacht", "smile", "schön", "beautiful", "frei", "freiheit", "free", "party", "feiern", "good", "love", "liebe", "high"];
   const LYRIC_NEG = ["traurig", "sad", "allein", "alone", "schmerz", "pain", "dunkel", "dark", "tot", "dead", "hass", "hate", "lonely", "einsam", "verloren", "lost"];
   function lyricEvents(text) {
     const toks = (text || "").toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
