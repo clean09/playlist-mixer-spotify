@@ -2079,6 +2079,8 @@
         .join("");
       drop.querySelectorAll(".res").forEach((el) => el.addEventListener("mousedown", (e) => { e.preventDefault(); const i = +el.dataset.i; setTimeout(() => pick(i), 0); }));
     };
+    // Schließen macht auch eine laufende Suche ungültig, sonst öffnet die späte Antwort die Liste wieder.
+    const close = () => { clearTimeout(timer); req++; rows = []; show(); };
     const runSearch = async (q) => {
       const my = ++req;
       const r = await safe(() => search(q, 25));
@@ -2107,27 +2109,26 @@
       if (!r) return;
       if (r.kind === "artist") return openArtist(r.a);
       if (r.kind === "back") return runSearch(lastQuery);
-      rows = [];
       input.value = "";
-      show();
+      close();
       onPick(r.t);
     };
     input.addEventListener("input", () => {
       clearTimeout(timer);
       const q = input.value.trim();
-      if (q.length < 2) { rows = []; return show(); }
+      if (q.length < 2) return close();
       lastQuery = q;
       timer = setTimeout(() => runSearch(q), 220);
     });
     input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") return close();
       const n = pickable().length;
       if (!n) return;
       if (e.key === "ArrowDown") { sel = (sel + 1) % n; show(); e.preventDefault(); }
       else if (e.key === "ArrowUp") { sel = (sel - 1 + n) % n; show(); e.preventDefault(); }
       else if (e.key === "Enter") { pick(sel); e.preventDefault(); }
-      else if (e.key === "Escape") { rows = []; show(); }
     });
-    input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) { rows = []; show(); } }, 200));
+    input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) close(); }, 200));
   }
 
   // ---------------------------------------------------------------------------
@@ -3108,20 +3109,20 @@
         : "";
       drop.querySelectorAll(".res").forEach((el) => el.addEventListener("mousedown", (e) => { e.preventDefault(); const i = +el.dataset.i; setTimeout(() => choose(i), 0); }));
     };
+    const closeDrop = () => { clearTimeout(timer); reqId++; results = []; showDrop(); };
     const choose = (i) => {
       const r = results[i];
       if (!r) return;
       if (!state.seeds.some((s) => s.uri === r.uri)) state.seeds.push(r);
       input.value = "";
-      results = [];
-      showDrop();
+      closeDrop();
       renderChips();
       input.focus();
     };
     input.addEventListener("input", () => {
       clearTimeout(timer);
       const q = input.value.trim();
-      if (q.length < 2) { results = []; return showDrop(); }
+      if (q.length < 2) return closeDrop();
       timer = setTimeout(async () => {
         const my = ++reqId;
         const r = await safe(() => search(q, 15));
@@ -3135,13 +3136,13 @@
       }, 220);
     });
     input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") return closeDrop();
       if (!results.length) return;
       if (e.key === "ArrowDown") { sel = (sel + 1) % results.length; showDrop(); e.preventDefault(); }
       else if (e.key === "ArrowUp") { sel = (sel - 1 + results.length) % results.length; showDrop(); e.preventDefault(); }
       else if (e.key === "Enter") { choose(sel); e.preventDefault(); }
-      else if (e.key === "Escape") { results = []; showDrop(); }
     });
-    input.addEventListener("blur", () => setTimeout(() => { results = []; showDrop(); }, 150));
+    input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) closeDrop(); }, 150));
 
     $("#pmx-learn").addEventListener("click", async () => {
       saveFields();

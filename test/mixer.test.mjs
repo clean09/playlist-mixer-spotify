@@ -341,3 +341,54 @@ test("lyric events only match whole words and long-keyword prefixes", () => {
   assert.deepEqual(ev("Wir lachen"), { fx: [], mood: 0.5 });
   assert.deepEqual(ev("start the hotel"), { fx: [], mood: 0 });
 });
+
+// Suchfeld mit falschem Eingabefeld und einer Suche, deren Antwort erst mit answer() kommt.
+function searchBox() {
+  const src = read("src/50-beobachten.js");
+  const timers = [], handlers = {};
+  let finish;
+  const input = { value: "", addEventListener: (type, fn) => (handlers[type] = fn) };
+  const drop = { innerHTML: "", querySelectorAll: () => [] };
+  const ctx = vm.createContext({
+    esc: String, safe: (fn) => fn(), search: () => new Promise((resolve) => (finish = resolve)),
+    setTimeout: (fn) => timers.push(fn), clearTimeout: (id) => { if (id) timers[id - 1] = null; },
+    document: { activeElement: input },
+  });
+  vm.runInContext(src.slice(src.indexOf("  function bindSongArtistSearch")) + "\nglobalThis.bind = bindSongArtistSearch;", ctx);
+  ctx.bind(input, drop, () => {});
+  return {
+    drop,
+    type: (value) => { input.value = value; handlers.input(); },
+    press: (key) => handlers.keydown({ key, preventDefault() {} }),
+    leave: () => { ctx.document.activeElement = null; handlers.blur(); },
+    runTimers: () => timers.splice(0).forEach((fn) => fn?.()),
+    answer: async () => {
+      finish({ tracks: [{ name: "Hello", image: "", artists: [{ name: "X" }] }], artists: [] });
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+  };
+}
+
+test("search results open the dropdown while the query is still there", async () => {
+  const box = searchBox();
+  box.type("hello");
+  box.runTimers();
+  await box.answer();
+  assert.match(box.drop.innerHTML, /Hello/);
+});
+
+for (const [name, close] of [
+  ["clearing the field", (box) => box.type("")],
+  ["shortening the query to one character", (box) => box.type("h")],
+  ["Escape", (box) => box.press("Escape")],
+  ["leaving the field", (box) => { box.leave(); box.runTimers(); }],
+]) {
+  test(`a late search answer keeps the dropdown closed after ${name}`, async () => {
+    const box = searchBox();
+    box.type("hello");
+    box.runTimers();
+    close(box);
+    await box.answer();
+    assert.equal(box.drop.innerHTML, "");
+  });
+}

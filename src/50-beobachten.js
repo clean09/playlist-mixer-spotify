@@ -129,6 +129,8 @@
         .join("");
       drop.querySelectorAll(".res").forEach((el) => el.addEventListener("mousedown", (e) => { e.preventDefault(); const i = +el.dataset.i; setTimeout(() => pick(i), 0); }));
     };
+    // Schließen macht auch eine laufende Suche ungültig, sonst öffnet die späte Antwort die Liste wieder.
+    const close = () => { clearTimeout(timer); req++; rows = []; show(); };
     const runSearch = async (q) => {
       const my = ++req;
       const r = await safe(() => search(q, 25));
@@ -157,26 +159,25 @@
       if (!r) return;
       if (r.kind === "artist") return openArtist(r.a);
       if (r.kind === "back") return runSearch(lastQuery);
-      rows = [];
       input.value = "";
-      show();
+      close();
       onPick(r.t);
     };
     input.addEventListener("input", () => {
       clearTimeout(timer);
       const q = input.value.trim();
-      if (q.length < 2) { rows = []; return show(); }
+      if (q.length < 2) return close();
       lastQuery = q;
       timer = setTimeout(() => runSearch(q), 220);
     });
     input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") return close();
       const n = pickable().length;
       if (!n) return;
       if (e.key === "ArrowDown") { sel = (sel + 1) % n; show(); e.preventDefault(); }
       else if (e.key === "ArrowUp") { sel = (sel - 1 + n) % n; show(); e.preventDefault(); }
       else if (e.key === "Enter") { pick(sel); e.preventDefault(); }
-      else if (e.key === "Escape") { rows = []; show(); }
     });
-    input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) { rows = []; show(); } }, 200));
+    input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) close(); }, 200));
   }
 
