@@ -403,3 +403,31 @@ test("vizDetectTheme detects short words in hyphenated names without breaking mu
   assert.equal(ctx.vizDetectTheme([{ text: "hip hop mix", w: 3, cap: 2 }]), "stadt");
   assert.equal(ctx.vizThemeCount("season", ["sea"]), 0);
 });
+
+test("Mix buttons use adjacent playlist rows even when some entries are not tracks", async () => {
+  const kernel = read("src/00-kern.js");
+  const trackFromItem = kernel.slice(kernel.indexOf("  function trackFromItem"), kernel.indexOf("  async function search("));
+  const items = ["track:A", "local:x", "track:B", "track:C", "episode:y", "track:D", "track:E"]
+    .map((id) => ({ uid: id, name: id, uri: "spotify:" + id }));
+  let row = 0, click;
+  const calls = [];
+  const grid = { querySelectorAll: () => items.map((_, i) => ({
+    getAttribute: () => String(i + 2), getBoundingClientRect: () => ({ bottom: i * 50 }),
+  })) };
+  const button = {
+    closest: () => grid, getBoundingClientRect: () => ({ top: row * 50 - 5, height: 10 }),
+    addEventListener: (_, handler) => { click = handler; },
+  };
+  const play = { parentElement: { querySelector: () => null }, insertAdjacentElement() {} };
+  const ctx = vm.createContext({
+    console, idOf: (uri) => uri.split(":").pop(), img: () => "", RECIPE: "recipe",
+    state: { ownLists: [{ uri: "playlist" }] }, playlistFromPath: () => "playlist", notify() {},
+    document: { createElement: () => button, querySelectorAll: (q) => q.includes("abspielen") ? [play] : [] },
+    P: { PlaylistAPI: { getContents: async () => ({ items }) } },
+  });
+  vm.runInContext(trackFromItem + read("src/40-playlists.js") + read("src/60-mix-ansicht.js"), ctx);
+  ctx.improveTransition = async (_, a, b) => { calls.push([a.uid, b.uid]); return "ok"; };
+  ctx.injectMixUI();
+  for (; row < items.length; row++) await click({ stopPropagation() {} });
+  assert.deepEqual(calls, [["track:B", "track:C"], ["track:D", "track:E"]]);
+});

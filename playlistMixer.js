@@ -2330,8 +2330,9 @@
         const u = playlistFromPath();
         const i = pairIndexFor(b);
         if (!u || i == null) return notify("Übergang nicht gefunden.", true);
-        const tracks = itemsToTracks(await playlistItems(u));
-        const a = tracks[i], c = tracks[i + 1];
+        // Die Zeilennummer zählt auch lokale Dateien und Episoden. Erst das Paar wählen, dann filtern.
+        const items = await playlistItems(u);
+        const [a, c] = itemsToTracks(items.slice(i, i + 2));
         if (!a || !c) return notify("Übergang nicht gefunden.", true);
         const key = `${u}|${a.uid}`;
         (state.trImprove ||= {})[key] = (state.trImprove[key] || 0) + 1;
