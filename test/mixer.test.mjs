@@ -478,3 +478,23 @@ test("switching playlists resets seen suggestions while reloading the same playl
   const firstB = await ctx.suggest([song("playlist B own song", "Band X")], "similar");
   assert.deepEqual(Array.from(firstB, (c) => c.track.uri).sort(), ["hit 1", "hit 2"]);
 });
+
+test("Visualisierung verschiebt nur den letzten Klammerzusatz in die Künstlerzeile", () => {
+  const ctx = vm.createContext({ esc: String, clearInterval });
+  vm.runInContext(read("src/83-viz-oberflaeche.js") + "\nglobalThis.view = { viz, vizRenderTitle };", ctx);
+  const { viz, vizRenderTitle } = ctx.view;
+  const titleNode = { dataset: {} }, artistNode = {};
+  viz.$v = (selector) => ({ ".pmx-viz-title": titleNode, ".pmx-viz-artist": artistNode })[selector];
+
+  for (const [title, main, extra] of [
+    ["Mint (feat. Elm) (Live)", "Mint (feat. Elm)", "Live"],
+    ["Mint (Live)", "Mint", "Live"],
+    ["Mint - Live", "Mint", "Live"],
+    ["Mint", "Mint", ""],
+  ]) {
+    viz.data = { title, artist: "Testband" };
+    vizRenderTitle();
+    assert.equal(artistNode.textContent, extra ? "Testband  —  " + extra : "Testband");
+    assert.equal(titleNode.innerHTML.replace(/<[^>]+>/g, ""), main);
+  }
+});

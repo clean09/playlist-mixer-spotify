@@ -380,7 +380,7 @@
   function vizRenderTitle() {
     const d = viz.data;
     const t = viz.$v(".pmx-viz-title");
-    const m = /^(.*?)\s+(?:-\s+(.+)|\((.+)\))$/.exec(d.title || "");
+    const m = /^(.*?)\s+(?:-\s+(.+)|\(([^()]+)\))$/.exec(d.title || "");
     const main = m ? m[1] : d.title || "", extra = m ? m[2] || m[3] : "";
     // Cover links neben dem Titel, blendet bei Songwechsel neu ein
     const cv = viz.$v(".pmx-viz-cover");
