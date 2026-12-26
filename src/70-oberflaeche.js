@@ -399,10 +399,11 @@
     root.querySelectorAll(".tr[data-tr]").forEach((box) => {
       const i = +box.dataset.tr;
       const p = state.plan[i];
-      box.querySelector("select[data-preset]")?.addEventListener("change", (e) => {
+      box.querySelector("select[data-preset]")?.addEventListener("change", async (e) => {
         p.presetId = +e.target.value;
         if (p.presetObj?.id !== p.presetId) p.presetObj = null;
         p.userPreset = true;
+        await applyPreset(p, state.ordered[i]?.ana, state.ordered[i + 1]?.ana);
         render();
       });
       const keep = () => ({ presetId: p.userPreset ? p.presetId : undefined, fxId: p.userFx ? p.fxId : undefined, loopStyle: p.userFx ? p.loopStyle : undefined, ancA: p.ancA, ancB: p.ancB });

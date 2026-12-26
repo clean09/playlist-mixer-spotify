@@ -270,6 +270,63 @@ test("valid vocal and transition metadata stays usable", async () => {
   assert.deepEqual(Array.from(track.ana.points, ({ type, t, w }) => [type, t, w]), [[1, 0.1, 2]]);
 });
 
+test("choosing another preset updates the note, the effect and the volume curve", async () => {
+  let change;
+  const stub = { addEventListener() {} };
+  const select = { addEventListener: (_t, f) => (change = f) };
+  const box = { dataset: { tr: "0" }, querySelector: (q) => (q === "select[data-preset]" ? select : null), querySelectorAll: () => [] };
+  const root = { querySelector: () => stub, querySelectorAll: (q) => (q === ".tr[data-tr]" ? [box] : []) };
+  const ctx = vm.createContext({
+    console, root_: root, esc: String, fmtTime: String, safe: async () => null, store: () => null, setTimeout() {},
+    P: {}, MIX: {}, KEY_NAMES: [], clone: (o) => JSON.parse(JSON.stringify(o)),
+    state: { mode: "new", src: null, missing: 0 },
+  });
+  // The curve itself has its own tests; here it only has to show which preset and songs it was made for.
+  vm.runInContext(read("src/30-mix.js") + read("src/70-oberflaeche.js") + `
+    root = root_;
+    const styles = [];
+    volumeStyleFor = (id) => new Promise((resolve) => styles.push(() => resolve({ fadeOutCurves: id, fadeInCurves: id })));
+    shapeVolume = (out, inn, _cand, A, B) => ({ out: { id: out, song: A.name }, in: { id: inn, song: B.name }, count: 1 });
+    globalThis.f = { renderMix, compose, styles };`, ctx);
+  const old = { curves: [{ points: [{ x: 0, y: 0.5 }, { x: 1, y: 0.5 }], start: 0, end: 1 }] };
+  const p = {
+    presetId: 15, presetObj: null, beat: false, quality: 80, fxId: 0, planFx: 11, loopStyle: 0,
+    tmpl: { overlap: {} }, cand: { sA: 100, sB: 0, D: 6, bars: 6, both: 0, vo: 0, cutA: 0 },
+    vol: { out: old, in: old, count: 1 }, special: "✦ Echo-Schnitt",
+  };
+  ctx.state.ordered = [{ name: "A", artists: [], ana: { name: "A" } }, { name: "B", artists: [], ana: { name: "B" } }];
+  ctx.state.plan = [p];
+  ctx.f.renderMix();
+  const pick = async (value) => { const done = change({ target: { value } }); ctx.f.styles.splice(0).forEach((f) => f()); await done; };
+  const curves = () => { const { volumeOutCurveOverride: out, volumeInCurveOverride: inn } = ctx.f.compose(p).preset; return JSON.parse(JSON.stringify([out ?? null, inn ?? null])); };
+
+  await pick("1"); // Ausblende
+  assert.equal(p.presetId, 1);
+  assert.equal(p.userPreset, true);
+  assert.equal(p.special, "");
+  assert.equal(p.fxId, 11, "the planned effect is back, because this preset brings no echo");
+  assert.deepEqual(curves(), [{ id: 1, song: "A" }, { id: 1, song: "B" }]);
+
+  await pick("11"); // hard cut: the planner never changes its curve
+  assert.equal(ctx.f.compose(p).preset.id, 11);
+  assert.deepEqual(curves(), [null, null]);
+
+  await pick("12"); // hard cut with its own reverb
+  assert.match(p.special, /Hall-Abgang/);
+  assert.equal(p.fxId, 0);
+
+  p.userFx = true;
+  p.fxId = 5;
+  await pick("6");
+  assert.equal(p.fxId, 5, "an effect chosen by the user stays");
+
+  // Two quick choices: the late answer for the first one must not win.
+  const first = change({ target: { value: "1" } }), second = change({ target: { value: "2" } });
+  ctx.f.styles.splice(0).reverse().forEach((f) => f());
+  await Promise.all([first, second]);
+  assert.deepEqual(curves()[0], { id: 2, song: "A" });
+});
+
 test("zwei tempogleiche Lieder: Übergang im Takt", async () => {
   const planner = await loadPlanner();
   const a = song(planner, "a", 120), b = song(planner, "b", 120);
