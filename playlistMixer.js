@@ -2041,6 +2041,8 @@
         const tracks = itemsToTracks((await safe(() => playlistItems(uri))) || []);
         if (!tracks.length) continue;
         const inPl = new Set(tracks.map((t) => t.uri));
+        // andere Veröffentlichungen (Single, Album …) gelten als derselbe Song
+        const known = new Set([...tracks, ...(store("pending") || []).filter((p) => p.pl === uri).map((p) => p.track)].map(songKey));
         const seen = new Set(w.seen || []);
         const freq = new Map();
         tracks.forEach((t) => t.artists.forEach((a) => a.uri && freq.set(a.uri, (freq.get(a.uri) || 0) + 1)));
@@ -2053,7 +2055,12 @@
           const info = await artistInfo(a);
           for (const rel of info.releases.filter((r) => r.date >= since)) {
             const ts = await albumTracks(rel.uri, rel.image);
-            ts.filter((t) => t.artists.some((x) => x.uri === a) && !inPl.has(t.uri) && !seen.has(t.uri) && !fresh.some((f) => f.uri === t.uri)).forEach((t) => fresh.push(t));
+            for (const t of ts) {
+              if (!t.artists.some((x) => x.uri === a) || inPl.has(t.uri) || seen.has(t.uri)) continue;
+              if (known.has(songKey(t))) { if (!fresh.some((f) => f.uri === t.uri)) seen.add(t.uri); continue; }
+              known.add(songKey(t));
+              fresh.push(t);
+            }
           }
         }
         if (fresh.length) {
