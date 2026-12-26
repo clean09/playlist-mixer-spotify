@@ -880,10 +880,19 @@
     if (overrides.loopStyle != null) { p.loopStyle = overrides.loopStyle; p.userFx = true; }
     p.fxId ??= 0;
     p.loopStyle ??= 0;
-    if (!p.userFx && [15, 12, 6, 14].includes(p.presetId)) p.fxId = 0; // Vorlage bringt Echo/Hall schon mit
-    p.special = specialNote(p);
-    p.vol = await vocalVolume(p, A, B);
+    p.planFx = p.fxId;
+    await applyPreset(p, A, B);
     return p;
+  }
+
+  // Alles, was von der Vorlage abhängt: Effekt, Beschreibung und Lautstärkekurve. Auch nach einer Auswahl von Hand nötig.
+  async function applyPreset(p, A, B) {
+    const id = p.presetId;
+    if (!p.userFx) p.fxId = [15, 12, 6, 14].includes(id) ? 0 : p.planFx ?? p.fxId; // diese Vorlagen bringen Echo/Hall schon mit
+    p.special = specialNote(p);
+    p.vol = null;
+    const vol = await vocalVolume(p, A, B);
+    if (p.presetId === id) p.vol = vol; // sonst wurde inzwischen eine andere Vorlage gewählt
   }
 
   // Übergang an Position i planen – behaltene Übergänge (🔗) bleiben unverändert
