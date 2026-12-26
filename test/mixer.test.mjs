@@ -1001,3 +1001,33 @@ test("applyToExisting preserves initial backup and flags partial backup when sec
   assert.deepEqual(backups["spotify:playlist:test"].added, []);
   assert.equal(backups["spotify:playlist:test"].order.length, 2);
 });
+
+test("bindModeTabs() calls onBeforeSwitch before changing mode and re-rendering", () => {
+  const src = read("src/60-mix-ansicht.js");
+  const start = src.indexOf("  function bindModeTabs(");
+  const end = src.indexOf("\n  }", start) + 4;
+  assert.ok(start >= 0 && end > start, "bindModeTabs() not found");
+
+  let handler = null;
+  const tab = { dataset: { mode: "pending" }, addEventListener: (_ev, fn) => { handler = fn; } };
+  const state = { mode: "new", theme: "", name: "", count: 30 };
+  const events = [];
+  const ctx = {
+    root: { querySelectorAll: () => [tab] },
+    state,
+    render: () => events.push(`render:${state.mode}:${state.theme}:${state.name}:${state.count}`),
+  };
+  const bindModeTabs = vm.runInNewContext(`(${src.slice(start, end)})`, ctx);
+  bindModeTabs(() => {
+    state.theme = "Autumn";
+    state.name = "My Mix";
+    state.count = 60;
+    events.push(`save:${state.mode}`);
+  });
+  handler();
+  assert.deepEqual(events, ["save:new", "render:pending:Autumn:My Mix:60"]);
+
+  // Ensure renderSetup passes saveFields to bindModeTabs.
+  const ui = read("src/70-oberflaeche.js");
+  assert.ok(ui.includes("bindModeTabs(saveFields);"));
+});

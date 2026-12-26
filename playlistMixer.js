@@ -2444,8 +2444,9 @@
       <button class="tab ${state.mode === "pending" ? "on" : ""}" data-mode="pending">Neue Songs${pend ? ` <span class="badge">${pend}</span>` : ""}</button>
     </div>`;
   }
-  function bindModeTabs() {
+  function bindModeTabs(onBeforeSwitch) {
     root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+      if (onBeforeSwitch) onBeforeSwitch();
       state.mode = b.dataset.mode;
       if (state.mode === "existing") state.ownLists = null; // Liste neu laden (neue Playlists sollen sofort auftauchen)
       render();
@@ -3086,7 +3087,6 @@
       </div>
       <div class="actions"><button class="btn" id="pmx-go">Vorschläge suchen</button></div>`;
 
-    bindModeTabs();
     const saveFields = () => {
       state.theme = $("#pmx-theme").value;
       state.name = $("#pmx-name").value;
@@ -3097,7 +3097,9 @@
       state.depth = +$("#pmx-depth").value;
       state.bpmMode = $("#pmx-bpm")?.value || state.bpmMode;
       state.lenPref = $("#pmx-len").value;
+      if ($("#pmx-afilter")) state.artistFilter = $("#pmx-afilter").value;
     };
+    bindModeTabs(saveFields);
     const mixLbl = () => {
       const v = +$("#pmx-ratio").value;
       $("#pmx-mixlbl").textContent = `${100 - v} % Künstler-Richtung · ${v} % typisch „${$("#pmx-theme").value.trim() || "Thema"}“`;

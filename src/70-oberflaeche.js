@@ -97,7 +97,6 @@
       </div>
       <div class="actions"><button class="btn" id="pmx-go">Vorschläge suchen</button></div>`;
 
-    bindModeTabs();
     const saveFields = () => {
       state.theme = $("#pmx-theme").value;
       state.name = $("#pmx-name").value;
@@ -108,7 +107,9 @@
       state.depth = +$("#pmx-depth").value;
       state.bpmMode = $("#pmx-bpm")?.value || state.bpmMode;
       state.lenPref = $("#pmx-len").value;
+      if ($("#pmx-afilter")) state.artistFilter = $("#pmx-afilter").value;
     };
+    bindModeTabs(saveFields);
     const mixLbl = () => {
       const v = +$("#pmx-ratio").value;
       $("#pmx-mixlbl").textContent = `${100 - v} % Künstler-Richtung · ${v} % typisch „${$("#pmx-theme").value.trim() || "Thema"}“`;

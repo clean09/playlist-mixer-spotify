@@ -110,8 +110,9 @@
       <button class="tab ${state.mode === "pending" ? "on" : ""}" data-mode="pending">Neue Songs${pend ? ` <span class="badge">${pend}</span>` : ""}</button>
     </div>`;
   }
-  function bindModeTabs() {
+  function bindModeTabs(onBeforeSwitch) {
     root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+      if (onBeforeSwitch) onBeforeSwitch();
       state.mode = b.dataset.mode;
       if (state.mode === "existing") state.ownLists = null; // Liste neu laden (neue Playlists sollen sofort auftauchen)
       render();
