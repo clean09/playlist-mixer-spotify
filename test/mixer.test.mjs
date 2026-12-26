@@ -793,7 +793,7 @@ test("Visualisierung verschiebt nur den letzten Klammerzusatz in die Künstlerze
   }
 });
 
-function loadStorageAndPlaylistOps({ setItemImpl, itemsAfterAdd = [] } = {}) {
+function loadStorageAndPlaylistOps({ setItemImpl, itemsAfterAdd = [], initialItems } = {}) {
   const kernel = read("src/00-kern.js");
   const storeStart = kernel.indexOf("  function store(key, value) {");
   const storeEnd = kernel.indexOf("\n\n  // ---", storeStart);
@@ -801,7 +801,7 @@ function loadStorageAndPlaylistOps({ setItemImpl, itemsAfterAdd = [] } = {}) {
 
   const mem = new Map();
   const calls = { add: 0, remove: 0, move: 0, setMixState: 0, setTransition: 0 };
-  let playlist = [
+  let playlist = initialItems ?? [
     { uid: "u1", uri: "spotify:track:1", name: "One", artists: [{ name: "A" }], duration: { milliseconds: 1000 } },
     { uid: "u2", uri: "spotify:track:2", name: "Two", artists: [{ name: "B" }], duration: { milliseconds: 1000 } },
   ];
@@ -888,8 +888,44 @@ function loadStorageAndPlaylistOps({ setItemImpl, itemsAfterAdd = [] } = {}) {
     `${kernel.slice(storeStart, storeEnd)}\n${read("src/40-playlists.js")}\nglobalThis.api = { store, applyToExisting };`,
     ctx,
   );
-  return { ...ctx.api, mem, calls, state };
+  return { ...ctx.api, mem, calls, state, playlistAPI: P.PlaylistAPI };
 }
+
+test("applyToExisting only fills the selected track slots, including on retries", async () => {
+  const entries = [
+    ["p", "episode:intro"], ["a", "track:1"], ["x", "local:file"], ["b", "track:2"],
+    ["q", "episode:talk"], ["c", "track:1"], ["z", "track:not-loaded"],
+  ].map(([uid, kind]) => ({ uid, uri: "spotify:" + kind }));
+  const { applyToExisting, calls, state, playlistAPI } = loadStorageAndPlaylistOps({ initialItems: entries });
+  const [a, b, c] = [entries[1], entries[3], entries[5]];
+  Object.assign(state.src, { items: [a, b, c], removed: new Set(), added: [] });
+  state.ordered = [a, b, c];
+  state.plan = [{ kept: true }, { kept: true }];
+  const order = () => entries.map((i) => i.uid);
+  await applyToExisting();
+  assert.deepEqual(order(), ["p", "a", "x", "b", "q", "c", "z"]);
+  assert.equal(calls.move, 0);
+
+  // Drop one move. The next pass must still use the original slots.
+  const move = playlistAPI.move;
+  let dropped = false;
+  playlistAPI.move = async (uri, items, location) => {
+    assert.ok(["a", "b", "c"].includes(items[0].uid));
+    if (items[0].uid === "a" && !dropped) { dropped = true; return; }
+    await move(uri, items, location);
+  };
+  state.ordered = [c, a, b];
+  await applyToExisting();
+  assert.ok(dropped);
+  assert.deepEqual(order(), ["p", "c", "x", "a", "q", "b", "z"]);
+
+  // A missing anchor UID cannot be used as a move destination.
+  const moves = calls.move;
+  delete entries[2].uid;
+  state.ordered = [a, b, c];
+  await assert.rejects(applyToExisting(), /nicht eindeutig/);
+  assert.equal(calls.move, moves);
+});
 
 test("store() reports true/false on writes while keeping read behaviour", () => {
   let failWrite = false;
