@@ -94,9 +94,10 @@
     try {
       if (value === undefined) return JSON.parse(localStorage.getItem("playlistMixer:" + key) || "null");
       localStorage.setItem("playlistMixer:" + key, JSON.stringify(value));
+      return true;
     } catch (e) {
       console.warn("[PlaylistMixer] storage", e);
-      return null;
+      return value === undefined ? null : false;
     }
   }
 
@@ -1740,15 +1741,18 @@
       customs: s.items.filter((t) => t.customTr).map((t) => ({ uid: t.uid, tr: t.customTr })),
       added: [],
     };
-    store("backups", backups);
+    if (!store("backups", backups)) {
+      throw new Error("Sicherung konnte nicht gespeichert werden (Speicher voll). Playlist wurde nicht geändert.");
+    }
     const rem = s.items.filter((t) => s.removed.has(t.uid));
     if (rem.length) { onProgress?.("Entferne Songs …"); await P.PlaylistAPI.remove(uri, rem.map((t) => ({ uid: t.uid, uri: t.uri }))); }
+    let backupPartial = false;
     const newOnes = state.ordered.filter((t) => t.isNew);
     if (newOnes.length) {
       onProgress?.("Füge Songs hinzu …");
       await addAndAssign(uri, newOnes);
       backups[uri].added = newOnes.map((t) => t.uid).filter(Boolean);
-      store("backups", backups);
+      if (!store("backups", backups)) backupPartial = true;
     }
     await reorderPlaylist(uri, state.ordered.map((t) => t.uid).filter(Boolean), onProgress);
     await MIX.setMixState(uri, true);
@@ -1764,7 +1768,7 @@
     }
     const r = await writeAll(uri, jobs, onProgress);
     s.added.forEach((t) => (t.isNew = false));
-    return { pl: uri, ok: r.ok, kept, skipped: skipped + r.failed };
+    return { pl: uri, ok: r.ok, kept, skipped: skipped + r.failed, backupPartial };
   }
 
   async function restoreOrder(uri, onProgress) {
@@ -3422,9 +3426,13 @@
         const r = inplace
           ? await applyToExisting((m) => { state.busy = m; render(); })
           : await createMixedPlaylist(name, (m) => { state.busy = m; render(); });
-        notify(inplace
-          ? `„${state.src.name}“ neu sortiert – ${r.ok} Übergänge gesetzt${r.kept ? `, ${r.kept} behalten` : ""}${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`
-          : `„${name}“ erstellt – ${r.ok} Übergänge gesetzt${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`);
+        if (r.backupPartial) {
+          notify(`„${state.src.name}“ neu sortiert – ${r.ok} Übergänge gesetzt. Speicher voll: Neu hinzugefügte Songs werden beim Wiederherstellen nicht automatisch entfernt.`, true);
+        } else {
+          notify(inplace
+            ? `„${state.src.name}“ neu sortiert – ${r.ok} Übergänge gesetzt${r.kept ? `, ${r.kept} behalten` : ""}${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`
+            : `„${name}“ erstellt – ${r.ok} Übergänge gesetzt${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`);
+        }
         if (inplace) state.src = null;
         closeModal();
         P.History.push(`/playlist/${idOf(r.pl)}`);

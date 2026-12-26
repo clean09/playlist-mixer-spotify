@@ -220,15 +220,18 @@
       customs: s.items.filter((t) => t.customTr).map((t) => ({ uid: t.uid, tr: t.customTr })),
       added: [],
     };
-    store("backups", backups);
+    if (!store("backups", backups)) {
+      throw new Error("Sicherung konnte nicht gespeichert werden (Speicher voll). Playlist wurde nicht geändert.");
+    }
     const rem = s.items.filter((t) => s.removed.has(t.uid));
     if (rem.length) { onProgress?.("Entferne Songs …"); await P.PlaylistAPI.remove(uri, rem.map((t) => ({ uid: t.uid, uri: t.uri }))); }
+    let backupPartial = false;
     const newOnes = state.ordered.filter((t) => t.isNew);
     if (newOnes.length) {
       onProgress?.("Füge Songs hinzu …");
       await addAndAssign(uri, newOnes);
       backups[uri].added = newOnes.map((t) => t.uid).filter(Boolean);
-      store("backups", backups);
+      if (!store("backups", backups)) backupPartial = true;
     }
     await reorderPlaylist(uri, state.ordered.map((t) => t.uid).filter(Boolean), onProgress);
     await MIX.setMixState(uri, true);
@@ -244,7 +247,7 @@
     }
     const r = await writeAll(uri, jobs, onProgress);
     s.added.forEach((t) => (t.isNew = false));
-    return { pl: uri, ok: r.ok, kept, skipped: skipped + r.failed };
+    return { pl: uri, ok: r.ok, kept, skipped: skipped + r.failed, backupPartial };
   }
 
   async function restoreOrder(uri, onProgress) {
