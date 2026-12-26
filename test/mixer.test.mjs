@@ -186,6 +186,52 @@ test("Song-Schlüssel ignorieren Versionssuffixe, nicht den Künstler", async ()
 });
 
 // Synthetic feature metadata only: zero seconds skips the randomized search phase.
+test("a failed request is asked again, an answer is cached", async () => {
+  const kernel = read("src/00-kern.js");
+  let get;
+  const calls = { features: 0, artist: 0 };
+  const ctx = vm.createContext({
+    console: { warn() {} }, P: {},
+    G: { Definitions: {}, Request: async () => { calls.artist++; return get("artist"); } },
+    Spicetify: { CosmosAsync: { get: async () => { calls.features++; return get("features"); } } },
+    localStorage: { getItem: () => null },
+  });
+  vm.runInContext(kernel.slice(kernel.indexOf("  const sleep =")) + "\nglobalThis.f = { features, artistInfo };", ctx);
+  const { features, artistInfo } = ctx.f;
+  const track = { id: "t1", duration: 200 };
+
+  get = () => { throw new Error("offline"); };
+  const noFeat = await features(track);
+  assert.equal(noFeat.known, false);
+  assert.equal(noFeat.energy, 0.5);
+  assert.equal(track.feat, noFeat);
+  const noArtist = await artistInfo("spotify:artist:x");
+  assert.equal(noArtist.name, "");
+  assert.equal(noArtist.top.length + noArtist.related.length + noArtist.releases.length, 0);
+
+  get = (kind) => kind === "features" ? { tempo: 120, energy: 0.9 } : { data: { artistUnion: { profile: { name: "Band X" } } } };
+  for (let i = 0; i < 2; i++) {
+    const feat = await features(track);
+    assert.equal(feat.bpm, 120);
+    assert.equal(feat.energy, 0.9);
+    assert.equal((await artistInfo("spotify:artist:x")).name, "Band X");
+  }
+  assert.deepEqual(calls, { features: 2, artist: 2 });
+
+  // Songs without audio features: "not found" is an answer and is not asked again.
+  for (const [id, answer] of [
+    ["t2", () => null],
+    ["t3", () => { throw new Error("HTTP 404"); }],
+    ["t4", () => { throw Object.assign(new Error("Not found"), { status: 404 }); }],
+  ]) {
+    get = answer;
+    const before = calls.features;
+    assert.equal((await features({ id })).known, false);
+    assert.equal((await features({ id })).known, false);
+    assert.equal(calls.features, before + 1, id);
+  }
+});
+
 test("optimizeMix preserves every track, ordered blocks and pinned positions", async () => {
   const { optimizeMix } = await loadPlanner({ runTimers: true });
   const tracks = [0.2, 0.9, 0.3, 0.8, 0.5, 0.6].map((energy, id) => ({

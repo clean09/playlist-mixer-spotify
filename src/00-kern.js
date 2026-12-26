@@ -189,7 +189,7 @@
         .map((r) => ({ uri: r.uri, name: r.name, image: small(r.coverArt?.sources), date: r.date?.year ? new Date(r.date.year, (r.date.month || 1) - 1, r.date.day || 1).getTime() : 0 }))
         .filter((r, i, arr) => arr.findIndex((x) => x.uri === r.uri) === i),
     };
-    artistCache.set(uri, info);
+    if (a) artistCache.set(uri, info); // nach einer fehlgeschlagenen Anfrage beim nächsten Mal neu fragen
     return info;
   }
 
@@ -210,9 +210,16 @@
   }
   async function features(track) {
     if (featCache.has(track.id)) return (track.feat = featCache.get(track.id));
-    const f = await safe(() =>
-      spGet(`https://spclient.wg.spotify.com/audio-attributes/v1/audio-features/${track.id}?format=json`)
-    );
+    let failed = false;
+    const f = await safe(async () => {
+      try {
+        return await spGet(`https://spclient.wg.spotify.com/audio-attributes/v1/audio-features/${track.id}?format=json`);
+      } catch (e) {
+        // 404 ist eine Antwort (Song ohne Audio-Merkmale), alles andere ein Fehler
+        failed = (e?.status ?? e?.code) !== 404 && e?.message !== "HTTP 404";
+        throw e;
+      }
+    });
     const feat = {
       known: !!f?.tempo,
       bpm: f?.tempo || null,
@@ -226,7 +233,7 @@
     };
     feat.cam = camelot(feat.key, feat.mode);
     if (f?.duration_ms && !track.duration) track.duration = f.duration_ms / 1000;
-    featCache.set(track.id, feat);
+    if (!failed) featCache.set(track.id, feat); // nach einem Fehler beim nächsten Mal neu fragen
     return (track.feat = feat);
   }
 
