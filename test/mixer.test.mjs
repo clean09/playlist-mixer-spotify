@@ -70,6 +70,26 @@ test("track seeds preserve Spotify artists through conversion and diversity sele
   const limited = pickDiverse([candidate], 1, [{ track, uri: seed.uri }], 1, []);
   assert.equal(limited.picked.length, 0);
 
+  // Issue #52: artist whose wish is already fulfilled must not get a leftover slot
+  const mkTracks = (artist, count, prefix) =>
+    Array.from({ length: count }, (_, i) => pick({ artists: [{ name: artist }] }, `spotify:track:${prefix}-${i}`));
+  const existingA = mkTracks("Artist A", 3, "exA");
+  const pool52 = [
+    ...mkTracks("Artist A", 4, "a"),
+    ...mkTracks("Artist B", 4, "b"),
+    ...mkTracks("Artist C", 4, "c"),
+  ];
+  const res52 = pickDiverse(pool52, 5, existingA, 3, [
+    { name: "artist a", want: 3 },
+    { name: "artist b", want: 4 },
+    { name: "artist c", want: 4 },
+  ]);
+  const countA = res52.picked.filter((c) => c.track.artists[0].name === "Artist A").length;
+  const countB = res52.picked.filter((c) => c.track.artists[0].name === "Artist B").length;
+  const countC = res52.picked.filter((c) => c.track.artists[0].name === "Artist C").length;
+  assert.equal(countA, 0);
+  assert.equal(countB + countC, 5);
+
   assert.match(read("src/70-oberflaeche.js"), /sub: t\.artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists: t\.artists/);
   assert.match(read("src/95-start.js"), /const artists = artistsFromGql\(t\)/);
   assert.match(read("src/95-start.js"), /sub: artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists,/);
