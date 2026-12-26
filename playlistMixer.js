@@ -3000,10 +3000,63 @@
     if (renderTimer) return;
     renderTimer = setTimeout(() => {
       renderTimer = null;
-      if (!root) return;
+      if (!root) return (before = null);
+      const shown = root.firstElementChild;
+      if (shown && !shown.classList.contains("busy")) before = rememberPlace();
       if (state.busy) return (root.innerHTML = `<div class="busy">${esc(state.busy)}</div>`);
       ({ setup: renderSetup, review: renderReview, mix: renderMix })[state.step]();
+      restorePlace(before);
+      before = null;
     }, 0);
+  }
+
+  // Neuzeichnen ersetzt alle Elemente. Damit man mit der Tastatur nicht wieder oben anfängt, merkt sich
+  // `before`, welches Element den Fokus hatte – auch über die Anzeige „busy“ hinweg.
+  let before = null;
+  let movedSong = null; // { from, to }: Der Fokus folgt einem verschobenen Song
+  const viewName = () => `${state.step}/${state.mode}`;
+  function rememberPlace() {
+    const el = root.contains(document.activeElement) ? document.activeElement : null;
+    const moved = movedSong;
+    movedSong = null;
+    const place = { view: viewName(), scroll: $(".list")?.scrollTop || 0 };
+    if (!el) return place;
+    if (el.id) return { ...place, id: el.id };
+    const attr = [...el.attributes].find((a) => a.name.startsWith("data-"));
+    if (!attr) return place;
+    const box = el.closest("[data-tr]"); // Menüs eines Übergangs: Ihr Wert ändert sich, ihr Platz nicht
+    if (box) return { ...place, name: attr.name, value: attr.name === "data-anc" ? attr.value : null, tr: box.dataset.tr };
+    const follow = moved && +attr.value === moved.from && /^data-(up|down)$/.test(attr.name);
+    return { ...place, name: attr.name, value: follow ? String(moved.to) : attr.value, follow };
+  }
+  function restorePlace(place) {
+    if (!place) return;
+    const sameView = place.view === viewName();
+    if (sameView && $(".list")) $(".list").scrollTop = place.scroll;
+    if (!place.id && !place.name) return;
+    if (!sameView && place.name !== "data-mode") return; // nur die Reiter gibt es in mehreren Ansichten
+    const now = document.activeElement;
+    if (now && !now.contains(root)) return; // inzwischen steht der Fokus woanders
+    const el = findPlace(place);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (place.follow) el.scrollIntoView({ block: "nearest" });
+  }
+  // dasselbe Element, sonst das nächstliegende, das man bedienen kann
+  function findPlace({ id, name, value, tr }) {
+    const usable = (el) => el && !el.disabled;
+    const named = (v) => [...root.querySelectorAll(`[${name}]`)].find((el) => el.getAttribute(name) === v);
+    let el;
+    if (id) el = root.querySelector("#" + id);
+    else if (tr != null) {
+      const box = root.querySelector(`[data-tr="${tr}"]`);
+      el = [...(box?.querySelectorAll(`[${name}]`) || [])].find((x) => value == null || x.getAttribute(name) === value) || box?.querySelector("select");
+    } else el = named(value);
+    if (usable(el)) return el;
+    const inRow = [...(el?.closest(".trk, .lnk")?.querySelectorAll("button") || [])].find(usable);
+    if (inRow) return inRow;
+    for (let i = parseInt(value, 10) - 1; !id && i >= 0; i--) if (usable(named(String(i)))) return named(String(i));
+    return [...root.querySelectorAll(".list button, .actions button, .tab")].find(usable);
   }
   function setBusy(msg) {
     state.busy = msg;
@@ -3386,6 +3439,7 @@
       [o[i], o[i + d]] = [o[i + d], o[i]];
       const lo = Math.max(0, Math.min(i, i + d) - 1), hi = Math.min(o.length - 2, Math.max(i, i + d));
       for (let k = lo; k <= hi; k++) state.plan[k] = await planAt(k);
+      movedSong = { from: i, to: i + d };
       render();
     };
     root.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => move(+b.dataset.up, -1)));
