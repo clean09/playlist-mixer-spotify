@@ -1722,19 +1722,34 @@
   }
 
   async function reorderPlaylist(uri, desiredUids, onProgress) {
+    let cur = (await playlistItems(uri)).map((i) => i.uid);
+    const present = new Set(cur);
+    const want = [...new Set(desiredUids)].filter((u) => present.has(u));
+    const selected = new Set(want);
+    // Fill just the original track slots, even if a move needs to be retried.
+    let next = 0;
+    const target = cur.map((u) => selected.has(u) ? want[next++] : u);
+    const matches = () => cur.length === target.length && cur.every((u, k) => u === target[k]);
+    if (matches()) return true;
+    if (present.size !== cur.length || !cur.every(Boolean)) {
+      throw new Error("Die Einträge der Playlist sind nicht eindeutig. Bitte lade die Playlist neu.");
+    }
     for (let pass = 0; pass < 3; pass++) {
-      const cur = (await playlistItems(uri)).map((i) => i.uid);
-      const want = desiredUids.filter((u) => cur.includes(u));
-      for (let k = 0; k < want.length; k++) {
-        if (cur[k] === want[k]) continue;
-        onProgress?.(`Sortiere um … ${k + 1}/${want.length}`);
-        await P.PlaylistAPI.move(uri, [{ uid: want[k] }], k === 0 ? { before: "start" } : { after: { uid: want[k - 1] } });
-        cur.splice(cur.indexOf(want[k]), 1);
-        cur.splice(k, 0, want[k]);
+      // Leave excluded entries in place and use them as anchors, never as move subjects.
+      for (let k = 0; k < target.length; k++) {
+        const uid = target[k], prev = target[k - 1];
+        if (!selected.has(uid)) continue;
+        const from = cur.indexOf(uid);
+        if (from === (k === 0 ? 0 : cur.indexOf(prev) + 1)) continue;
+        onProgress?.(`Sortiere um … ${k + 1}/${target.length}`);
+        await P.PlaylistAPI.move(uri, [{ uid }], k === 0 ? { before: "start" } : { after: { uid: prev } });
+        cur.splice(from, 1);
+        cur.splice(k === 0 ? 0 : cur.indexOf(prev) + 1, 0, uid);
       }
       await sleep(700);
-      const now = (await playlistItems(uri)).map((i) => i.uid).filter((u) => want.includes(u));
-      if (now.join() === want.join()) return true;
+      cur = (await playlistItems(uri)).map((i) => i.uid);
+      if (matches()) return true;
+      if (cur.length !== target.length || new Set(cur).size !== cur.length || cur.some((u) => !present.has(u))) break;
     }
     throw new Error("Die neue Reihenfolge konnte nicht vollständig übernommen werden.");
   }
