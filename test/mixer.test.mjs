@@ -511,6 +511,34 @@ test("Mix buttons use adjacent playlist rows even when some entries are not trac
   assert.deepEqual(calls, [["track:B", "track:C"], ["track:D", "track:E"]]);
 });
 
+test("similar suggestions leave out other versions of songs in the playlist, the list and earlier lists", async () => {
+  const kernel = read("src/00-kern.js");
+  const songKeyCode = kernel.slice(kernel.indexOf("  const songKey ="), kernel.indexOf("  // bricht nach ms ab"));
+  const song = (uri, name, artist = "Band X") => ({ uri, name, artists: [{ uri: "artist:" + artist, name: artist }] });
+  let top;
+  const ctx = vm.createContext({
+    console, state: {},
+    pool: async (items, _n, fn) => { for (const x of items) await fn(x); },
+    safe: async (fn) => fn(),
+    features: async () => {},
+    radioTracks: async () => [],
+    artistInfo: async () => ({ related: [], top }),
+  });
+  vm.runInContext(songKeyCode + read("src/20-vorschlaege.js") + read("src/40-playlists.js") + "\nglobalThis.suggest = suggestForPlaylist;", ctx);
+  const names = async () => Array.from(await ctx.suggest([song("uri:1", "Night Drive")]), (c) => c.track.name).sort();
+
+  top = [song("uri:2", "Night Drive - Remastered"), song("uri:3", "Other Song"), song("uri:4", "Other Song (Live)"),
+    song("uri:5", "Night Drive", "Someone Else")];
+  const first = await names();
+  assert.equal(first.length, 2, first.join());
+  assert.ok(first.includes("Night Drive"), "the same title by another artist is another song");
+  assert.equal(first.filter((n) => n.startsWith("Other Song")).length, 1);
+
+  // "More suggestions": another version of a song that was already shown does not come back.
+  top = [song("uri:6", "Other Song - Acoustic"), song("uri:7", "Third Song")];
+  assert.deepEqual(await names(), ["Third Song"]);
+});
+
 test("switching playlists resets seen suggestions while reloading the same playlist preserves them", async () => {
   const song = (uri, artist) => ({ uri, name: uri, artists: [{ uri: artist, name: artist }] });
   const state = {};

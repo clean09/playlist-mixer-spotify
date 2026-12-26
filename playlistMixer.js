@@ -1850,12 +1850,14 @@
 
   async function suggestForPlaylist(tracks, n = 15) {
     const inPl = new Set(tracks.map((t) => t.uri));
+    const plKeys = new Set(tracks.map(songKey)); // andere Versionen (Live, Remastered …) gelten als derselbe Song
     const freq = new Map();
     tracks.forEach((t) => t.artists.forEach((a) => a.uri && freq.set(a.uri, { name: a.name, n: (freq.get(a.uri)?.n || 0) + 1 })));
     const topArtists = [...freq.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 5);
     const cands = new Map();
     const add = (t, s, reason) => {
       if (!t || inPl.has(t.uri) || state.suggSeen?.has(t.uri)) return; // schon gezeigte Vorschläge nicht wiederholen
+      if (plKeys.has(songKey(t)) || state.suggSeenKeys?.has(songKey(t))) return;
       const e = cands.get(t.uri) || { track: t, score: 0, reasons: new Set() };
       e.score += s;
       e.reasons.add(reason);
@@ -1874,12 +1876,18 @@
       ),
     ]);
     const prof = await playlistProfile(tracks);
-    const list = [...cands.values()].sort((a, b) => b.score - a.score).slice(0, 70);
+    const listKeys = new Set();
+    const list = [...cands.values()].sort((a, b) => b.score - a.score)
+      .filter((c) => !listKeys.has(songKey(c.track)) && listKeys.add(songKey(c.track))) // je Song nur die beste Version
+      .slice(0, 70);
     await pool(list.map((c) => c.track), 6, (t) => features(t));
     list.forEach((c) => (c.score -= fitDistance(c.track, prof) * 5 - Math.random() * 0.3));
     list.sort((a, b) => b.score - a.score);
     const picked = pickDiverse(list, n).picked;
-    picked.forEach((c) => (state.suggSeen ||= new Set()).add(c.track.uri));
+    picked.forEach((c) => {
+      (state.suggSeen ||= new Set()).add(c.track.uri);
+      (state.suggSeenKeys ||= new Set()).add(songKey(c.track));
+    });
     return picked;
   }
 
