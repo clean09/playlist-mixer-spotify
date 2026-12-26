@@ -447,6 +447,9 @@
   }
 
   // focus: [{name (lowercase), want}] – Wunschanzahl pro Künstler; diese werden zuerst und ohne Max-Limit bis "want" aufgenommen
+  // Gewünschte Songzahl je Künstler-Vorlage, als "focus" für pickDiverse
+  const artistWishes = () => state.seeds.filter((x) => x.type === "artist" && x.want > 0).map((x) => ({ name: x.name.toLowerCase(), want: x.want }));
+
   function pickDiverse(sorted, n, existing = [], maxPer = MAX_PER_ARTIST, focus = []) {
     const per = new Map();
     const bump = (c) => per.set(artistKey(c.track), (per.get(artistKey(c.track)) || 0) + 1);
@@ -3210,8 +3213,7 @@
         const seedTracks = state.seeds
           .filter((s) => s.type === "track")
           .map((s) => ({ track: seedTrackToTrack(s), score: 99, reasons: new Set(["Deine Vorlage"]), accepted: true }));
-        const focus = state.seeds.filter((x) => x.type === "artist" && x.want > 0).map((x) => ({ name: x.name.toLowerCase(), want: x.want }));
-        const { picked, rest, short } = pickDiverse(sorted, Math.max(0, state.count - seedTracks.length), seedTracks, state.maxPerArtist, focus);
+        const { picked, rest, short } = pickDiverse(sorted, Math.max(0, state.count - seedTracks.length), seedTracks, state.maxPerArtist, artistWishes());
         if (short.length) notify("Weniger Songs gefunden als gewünscht: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} von ${x.want})`).join(", "));
         state.candidates = [...seedTracks, ...picked.map((c) => ({ ...c, accepted: true }))];
         state.pool = rest;
@@ -3255,7 +3257,7 @@
       const rejected = state.candidates.filter((c) => !c.accepted);
       rejected.forEach((c) => state.rejected.add(c.track.uri));
       const kept = state.candidates.filter((c) => c.accepted);
-      const { picked, rest } = pickDiverse(state.pool.filter((c) => !state.rejected.has(c.track.uri)), rejected.length, kept, state.maxPerArtist);
+      const { picked, rest } = pickDiverse(state.pool.filter((c) => !state.rejected.has(c.track.uri)), rejected.length, kept, state.maxPerArtist, artistWishes());
       state.candidates = [...kept, ...picked.map((c) => ({ ...c, accepted: true }))];
       state.pool = rest;
       if (!picked.length) notify("Keine weiteren Vorschläge – ergänze Thema oder Vorlagen.");

@@ -163,6 +163,9 @@
   }
 
   // focus: [{name (lowercase), want}] – Wunschanzahl pro Künstler; diese werden zuerst und ohne Max-Limit bis "want" aufgenommen
+  // Gewünschte Songzahl je Künstler-Vorlage, als "focus" für pickDiverse
+  const artistWishes = () => state.seeds.filter((x) => x.type === "artist" && x.want > 0).map((x) => ({ name: x.name.toLowerCase(), want: x.want }));
+
   function pickDiverse(sorted, n, existing = [], maxPer = MAX_PER_ARTIST, focus = []) {
     const per = new Map();
     const bump = (c) => per.set(artistKey(c.track), (per.get(artistKey(c.track)) || 0) + 1);
