@@ -899,7 +899,7 @@
   async function planAt(i, overrides = {}, recent = []) {
     const a = state.ordered[i], b = state.ordered[i + 1];
     if (isKept(a, b) && state.src) {
-      const orig = a.hasCustom
+      const orig = a.hasAttr
         ? await safe(() => MIX.getCustomTransitionForTrackPair(state.src.uri, a.uri, b.uri, { trackAUid: a.uid, trackBUid: b.uid }))
         : null;
       return { kept: true, orig };
