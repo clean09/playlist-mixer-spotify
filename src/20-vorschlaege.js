@@ -173,12 +173,15 @@
     const has = (c, name) => c.track.artists.some((a) => (a.name || "").toLowerCase() === name);
     const taken = new Set(), picked = [], short = [];
     // Bedarf je Künstler (Song-Vorlagen zählen mit); bei Überschuss anteilig kürzen
-    const fs_ = focus.filter((f) => f.want > 0).map((f) => ({ ...f, need: Math.max(0, f.want - existing.filter((c) => has(c, f.name)).length) }));
+    const fs_ = focus.filter((f) => f.want > 0).map((f) => {
+      const need = Math.max(0, f.want - existing.filter((c) => has(c, f.name)).length);
+      return { ...f, need, origNeed: need };
+    });
     const total = fs_.reduce((a, f) => a + f.need, 0);
     if (total > n) {
       fs_.forEach((f) => { f.need = Math.floor((f.need * n) / total); });
       let left = n - fs_.reduce((a, f) => a + f.need, 0);
-      for (const f of fs_) if (left > 0 && f.need < f.want) { f.need++; left--; }
+      for (const f of fs_) if (left > 0 && f.need < f.origNeed) { f.need++; left--; }
     }
     for (const f of fs_) {
       let got = 0;
