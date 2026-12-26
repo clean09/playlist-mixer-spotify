@@ -113,6 +113,7 @@
   // Song-/Künstler-Suche: beim Tippen erscheinen Songs und Künstler, ein Künstler klappt seine Songs auf
   function bindSongArtistSearch(input, drop, onPick) {
     let rows = [], sel = 0, timer, req = 0, artistView = null, lastQuery = "";
+    const syncList = bindSearchList(input, drop, (i) => pick(i));
     const pickable = () => rows.filter((r) => r.kind === "track" || r.kind === "artist" || r.kind === "back");
     const show = () => {
       const pk = pickable();
@@ -122,12 +123,12 @@
           const i = pk.indexOf(r);
           if (r.kind === "back") return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><div class="meta"><div>← zurück zu „${esc(lastQuery)}“</div></div></div>`;
           if (r.kind === "artist")
-            return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov round" src="${esc(r.a.image)}"><div class="meta"><div>${esc(r.a.name)}</div><div class="muted">Künstler · Songs anzeigen ›</div></div></div>`;
+            return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov round" alt="" src="${esc(r.a.image)}"><div class="meta"><div>${esc(r.a.name)}</div><div class="muted">Künstler · Songs anzeigen ›</div></div></div>`;
           const t = r.t;
-          return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div><span class="tag">+ hinzufügen</span></div>`;
+          return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov" alt="" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div><span class="tag">+ hinzufügen</span></div>`;
         })
         .join("");
-      drop.querySelectorAll(".res").forEach((el) => el.addEventListener("mousedown", (e) => { e.preventDefault(); const i = +el.dataset.i; setTimeout(() => pick(i), 0); }));
+      syncList(sel);
     };
     // Schließen macht auch eine laufende Suche ungültig, sonst öffnet die späte Antwort die Liste wieder.
     const close = () => { clearTimeout(timer); req++; rows = []; show(); };
@@ -151,7 +152,7 @@
       if (my !== req) return;
       artistView = a;
       rows = [{ kind: "back" }, { kind: "head", text: `Beliebte Songs von ${a.name}` }, ...info.top.slice(0, 10).map((t) => ({ kind: "track", t }))];
-      sel = 1;
+      sel = info.top.length ? 1 : 0;
       show();
     };
     const pick = (i) => {
@@ -181,3 +182,29 @@
     input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) close(); }, 200));
   }
 
+  // Nur auswählbare Treffer zählen, nicht die Überschriften dazwischen.
+  function bindSearchList(input, drop, pick) {
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-controls", drop.id);
+    input.setAttribute("aria-expanded", "false");
+    drop.setAttribute("role", "listbox");
+    drop.setAttribute("aria-label", "Suchvorschläge");
+    return (sel) => {
+      const options = drop.querySelectorAll(".res");
+      let active;
+      options.forEach((el) => {
+        const i = +el.dataset.i;
+        el.id = drop.id + "-option-" + i;
+        el.setAttribute("role", "option");
+        el.setAttribute("aria-selected", i === sel);
+        el.setAttribute("aria-posinset", i + 1);
+        el.setAttribute("aria-setsize", options.length);
+        if (i === sel) active = el.id;
+        el.addEventListener("mousedown", (e) => { e.preventDefault(); setTimeout(() => pick(i), 0); });
+      });
+      input.setAttribute("aria-expanded", options.length > 0);
+      if (active) input.setAttribute("aria-activedescendant", active);
+      else input.removeAttribute("aria-activedescendant");
+    };
+  }

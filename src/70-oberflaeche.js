@@ -157,17 +157,18 @@
     // Autovervollständigung
     const input = $("#pmx-search"), drop = $("#pmx-drop");
     let results = [], sel = 0, timer, reqId = 0;
+    const syncList = bindSearchList(input, drop, (i) => choose(i));
     const showDrop = () => {
       const artists = results.filter((r) => r.type === "artist"), tracks = results.filter((r) => r.type === "track");
       const row = (r) => {
         const i = results.indexOf(r);
-        return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov ${r.type === "artist" ? "round" : ""}" src="${esc(r.image)}">
+        return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov ${r.type === "artist" ? "round" : ""}" alt="" src="${esc(r.image)}">
           <div class="meta"><div>${esc(r.name)}</div><div class="muted">${esc(r.sub)}</div></div></div>`;
       };
       drop.innerHTML = results.length
         ? (artists.length ? `<h4>Künstler</h4>${artists.map(row).join("")}` : "") + (tracks.length ? `<h4>Songs</h4>${tracks.map(row).join("")}` : "")
         : "";
-      drop.querySelectorAll(".res").forEach((el) => el.addEventListener("mousedown", (e) => { e.preventDefault(); const i = +el.dataset.i; setTimeout(() => choose(i), 0); }));
+      syncList(sel);
     };
     const closeDrop = () => { clearTimeout(timer); reqId++; results = []; showDrop(); };
     const choose = (i) => {
