@@ -1038,6 +1038,7 @@
         own: l.own,
       });
     });
+    if (!samples.length) return profile;
     profile = { samples, updated: new Date().toISOString() };
     store("profile", profile);
     return profile;

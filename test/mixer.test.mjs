@@ -1001,3 +1001,41 @@ test("applyToExisting preserves initial backup and flags partial backup when sec
   assert.deepEqual(backups["spotify:playlist:test"].added, []);
   assert.equal(backups["spotify:playlist:test"].order.length, 2);
 });
+
+test("learn() keeps the saved profile when a run finds no transitions", async () => {
+  const src = read("src/30-mix.js");
+  const start = src.indexOf("  async function learn(");
+  const end = src.indexOf("\n  }", start) + 4;
+  assert.ok(start >= 0 && end > start, "learn() not found");
+
+  const saved = { samples: [{ bars: 4, w: 2 }], updated: "2026-12-01T00:00:00.000Z" };
+  let writes = 0;
+  let storedProfile = saved;
+  const ctx = {
+    profile: saved,
+    store: (k, v) => {
+      if (v === undefined) return k === "written" ? {} : storedProfile;
+      if (k === "profile") { writes++; storedProfile = v; }
+      return true;
+    },
+    P: {
+      username: "me",
+      RootlistAPI: { getContents: async () => ({ items: [] }) },
+      PlaylistAPI: { getContents: async () => { throw new Error("boom"); } },
+    },
+    MIX: { getCustomTransitionForTrackPair: async () => null },
+    RECIPE: "r",
+    safe: async (fn) => { try { return await fn(); } catch { return null; } },
+    pool: async (items, _n, fn) => { for (const x of items) await fn(x); },
+    search: async () => ({ playlists: [] }),
+    trackFromItem: () => null,
+    features: async () => ({}),
+    pairVec: () => ({}),
+    clone: (x) => x,
+  };
+  const learn = vm.runInNewContext(`(${src.slice(start, end)})`, ctx);
+  const res = await learn(false);
+  assert.equal(writes, 0);
+  assert.equal(storedProfile.samples.length, 1);
+  assert.equal(res, saved);
+});
