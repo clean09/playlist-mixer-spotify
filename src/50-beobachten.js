@@ -43,7 +43,7 @@
         const since = Math.max(Date.now() - 21 * 864e5, (w.since || Date.now()) - 14 * 864e5);
         const fresh = [];
         for (const [k, a] of artists.entries()) {
-          onProgress?.(`Prüfe „${w.name}“ … ${k + 1}/${artists.length}`);
+          onProgress?.(`Checking “${w.name}” … ${k + 1}/${artists.length}`);
           artistCache.delete(a);
           const info = await artistInfo(a);
           for (const rel of info.releases.filter((r) => r.date >= since)) {
@@ -60,7 +60,7 @@
             if (fitDistance(t, prof) - 0.08 > prof.threshold) continue;
             found++;
             if (w.mode === "auto") {
-              if (await safe(() => insertTrack(uri, t))) notify(`„${t.name}“ von ${t.artists[0]?.name} zu „${w.name}“ hinzugefügt.`);
+              if (await safe(() => insertTrack(uri, t))) notify(`Added “${t.name}” by ${t.artists[0]?.name} to “${w.name}”.`);
             } else {
               const pending = store("pending") || [];
               if (!pending.some((p) => p.pl === uri && p.track.uri === t.uri)) pending.push({ pl: uri, plName: w.name, track: t, at: Date.now() });
@@ -73,7 +73,7 @@
       }
       const pend = (store("pending") || []).length;
       updateBadge();
-      if (found && pend) notify(`🎵 Neue passende Songs gefunden – im Playlist Mixer unter „Neue Songs“ bestätigen (${pend}).`);
+      if (found && pend) notify(`🎵 New matching songs found. Confirm them in Playlist Mixer under “New songs” (${pend}).`);
     } finally {
       checking = false;
     }
@@ -121,11 +121,11 @@
         .map((r) => {
           if (r.kind === "head") return `<h4>${esc(r.text)}</h4>`;
           const i = pk.indexOf(r);
-          if (r.kind === "back") return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><div class="meta"><div>← zurück zu „${esc(lastQuery)}“</div></div></div>`;
+          if (r.kind === "back") return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><div class="meta"><div>← back to “${esc(lastQuery)}”</div></div></div>`;
           if (r.kind === "artist")
-            return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov round" alt="" src="${esc(r.a.image)}"><div class="meta"><div>${esc(r.a.name)}</div><div class="muted">Künstler · Songs anzeigen ›</div></div></div>`;
+            return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov round" alt="" src="${esc(r.a.image)}"><div class="meta"><div>${esc(r.a.name)}</div><div class="muted">Artist · show songs ›</div></div></div>`;
           const t = r.t;
-          return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov" alt="" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div><span class="tag">+ hinzufügen</span></div>`;
+          return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov" alt="" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div><span class="tag">+ add</span></div>`;
         })
         .join("");
       syncList(sel);
@@ -139,19 +139,19 @@
       artistView = null;
       rows = [];
       if (r.tracks.length) rows.push({ kind: "head", text: "Songs" }, ...r.tracks.slice(0, 6).map((t) => ({ kind: "track", t })));
-      if (r.artists.length) rows.push({ kind: "head", text: "Künstler" }, ...r.artists.slice(0, 4).map((a) => ({ kind: "artist", a })));
-      if (!rows.length) rows.push({ kind: "head", text: "Nichts gefunden" });
+      if (r.artists.length) rows.push({ kind: "head", text: "Artists" }, ...r.artists.slice(0, 4).map((a) => ({ kind: "artist", a })));
+      if (!rows.length) rows.push({ kind: "head", text: "Nothing found" });
       sel = 0;
       show();
     };
     const openArtist = async (a) => {
       const my = ++req;
-      rows = [{ kind: "head", text: `Songs von ${a.name} – lädt …` }];
+      rows = [{ kind: "head", text: `Songs by ${a.name} – loading …` }];
       show();
       const info = await artistInfo(a.uri);
       if (my !== req) return;
       artistView = a;
-      rows = [{ kind: "back" }, { kind: "head", text: `Beliebte Songs von ${a.name}` }, ...info.top.slice(0, 10).map((t) => ({ kind: "track", t }))];
+      rows = [{ kind: "back" }, { kind: "head", text: `Popular songs by ${a.name}` }, ...info.top.slice(0, 10).map((t) => ({ kind: "track", t }))];
       sel = info.top.length ? 1 : 0;
       show();
     };
@@ -189,7 +189,7 @@
     input.setAttribute("aria-controls", drop.id);
     input.setAttribute("aria-expanded", "false");
     drop.setAttribute("role", "listbox");
-    drop.setAttribute("aria-label", "Suchvorschläge");
+    drop.setAttribute("aria-label", "Search suggestions");
     return (sel) => {
       const options = drop.querySelectorAll(".res");
       let active;

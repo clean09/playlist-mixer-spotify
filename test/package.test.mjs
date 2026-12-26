@@ -11,12 +11,12 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Keep the expected release manifest independent of the writer's FILES list.
 const expectedFiles = {
-  "Installieren.cmd": "Installieren.cmd",
-  "Deinstallieren.cmd": "Deinstallieren.cmd",
+  "Install.cmd": "Install.cmd",
+  "Uninstall.cmd": "Uninstall.cmd",
   "install.ps1": "install.ps1",
   "uninstall.ps1": "uninstall.ps1",
-  "LIES MICH.txt": "LIES MICH.txt",
-  "ANLEITUNG.md": "docs/ANLEITUNG.md",
+  "README.txt": "README.txt",
+  "GUIDE.md": "docs/GUIDE.md",
   "LICENSE": "LICENSE",
   "playlistMixer.js": "playlistMixer.js",
   "CustomApps/playlist-mixer/index.js": "CustomApps/playlist-mixer/index.js",

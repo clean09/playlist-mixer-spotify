@@ -1,7 +1,7 @@
 // NAME: Playlist Mixer
-// DESCRIPTION: Erstellt Playlists zu einem Thema (mit Song-/Künstler-Vorlagen), lässt dich jeden Vorschlag
-//              annehmen oder ablehnen, sortiert sie wie ein DJ und schreibt die Übergänge direkt in Spotifys Mix.
-//              Lernt aus echten Mix-Übergängen (deinen eigenen und gespeicherten Mixen).
+// DESCRIPTION: Creates playlists for a theme (with songs and artists as examples), lets you accept or reject every
+//              suggestion, orders them like a DJ and writes the transitions straight into Spotify's Mix.
+//              Learns from real mix transitions (your own and saved mixes).
 // VERSION: 2.0
 
 (function PlaylistMixer() {
@@ -47,7 +47,7 @@
   };
 
   // bricht nach ms ab (Spotify antwortet direkt nach Änderungen manchmal sehr langsam)
-  const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("Zeitüberschreitung")), ms))]);
+  const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out")), ms))]);
 
   // Anfrage an Spotifys interne Dienste (CosmosAsync gibt es in neueren Spotify-Versionen nicht mehr)
   async function spGet(url, headers = {}) {
@@ -150,7 +150,7 @@
       if (!d?.uri) continue;
       if (item.__typename === "ArtistResponseWrapper")
         out.artists.push({
-          type: "artist", uri: d.uri, id: idOf(d.uri), name: d.profile?.name, sub: "Künstler",
+          type: "artist", uri: d.uri, id: idOf(d.uri), name: d.profile?.name, sub: "Artist",
           image: d.visuals?.avatarImage?.sources?.slice().sort((a, b) => (a.width || 0) - (b.width || 0))[0]?.url || "",
         });
       else if (item.__typename === "TrackResponseWrapper") {
@@ -343,7 +343,7 @@
       ...seedArtists.map((a) =>
         safe(async () => {
           const info = await artistInfo(a.uri);
-          info.top.forEach((t) => addSeed(t, 2.5, "Künstler"));
+          info.top.forEach((t) => addSeed(t, 2.5, "Artist"));
           if (a.want > 0) {
             const key = a.name.toLowerCase();
             const have = new Set(info.top.map((t) => t.uri));
@@ -351,12 +351,12 @@
             rs.filter(Boolean).forEach((r) => r.tracks.forEach((t) => {
               if (have.has(t.uri) || !t.artists.some((x) => (x.name || "").toLowerCase() === key)) return;
               have.add(t.uri);
-              addSeed(t, 3, `Mehr von ${a.name}`);
+              addSeed(t, 3, `More from ${a.name}`);
             }));
           }
           info.related.forEach((r) => r.name && sphere.add(r.name.toLowerCase()));
           const rel = await Promise.all(info.related.slice(0, 8).map((r) => artistInfo(r.uri)));
-          rel.forEach((ri, k) => ri.top.slice(0, 4).forEach((t) => addSeed(t, 2, `Ähnlich: ${info.related[k].name}`)));
+          rel.forEach((ri, k) => ri.top.slice(0, 4).forEach((t) => addSeed(t, 2, `Similar: ${info.related[k].name}`)));
         })
       ),
     ]);
@@ -374,7 +374,7 @@
           if (uniq.has(t.uri)) return;
           uniq.add(t.uri);
           addTheme(t, 1, true);
-          if (hasSeeds && inSphere(t)) addSeed(t, 1.5, "Thema + Künstler");
+          if (hasSeeds && inSphere(t)) addSeed(t, 1.5, "Theme + artist");
         });
       });
       // Thema + Vorlage-Künstler kombiniert (nur Playlists, die wirklich zum Umfeld passen)
@@ -383,7 +383,7 @@
           safe(async () => {
             const r = await search(`${theme} ${a.name}`, 12);
             const ls = await Promise.all(r.playlists.slice(0, 3).map((p) => playlistTracks(p.uri, 80)));
-            ls.filter((ts) => ts.some(inSphere)).forEach((ts) => ts.forEach((t) => { addSeed(t, 2, "Thema + Künstler"); addTheme(t, 0.5, false); }));
+            ls.filter((ts) => ts.some(inSphere)).forEach((ts) => ts.forEach((t) => { addSeed(t, 2, "Theme + artist"); addTheme(t, 0.5, false); }));
           })
         )
       );
@@ -500,32 +500,32 @@
   // Vorlagen (Presets) von Spotifys Mix
   // ---------------------------------------------------------------------------
   const PRESETS = {
-    2: "Überblendung (Blend)",
-    4: "Fließend (Melt)",
-    17: "Welle (Wave)",
-    1: "Ausblende (Fade)",
-    3: "Einblende (Rise)",
-    21: "Anstieg (Surge)",
-    11: "Harter Übergang (Slam)",
-    20: "Auflösen (Dissolve)",
-    22: "Nachglühen (Afterglow)",
-    10: "Filter ein und aus",
-    19: "Tiefpass ein und aus",
-    8: "Filter-Ausblende",
+    2: "Blend",
+    4: "Melt",
+    17: "Wave",
+    1: "Fade",
+    3: "Rise",
+    21: "Surge",
+    11: "Slam",
+    20: "Dissolve",
+    22: "Afterglow",
+    10: "Filter in and out",
+    19: "Low-pass in and out",
+    8: "Filter fade-out",
   };
   const MORE_PRESETS = {
-    5: "Bass-Wechsel + Filter aus",
-    6: "Bass-Wechsel + Echo",
-    7: "Bass- und Mitten-Wechsel",
-    9: "Filter-Einblende",
-    12: "Hall-Schnitt",
-    13: "Riser-Schnitt",
-    14: "Hall + Riser-Schnitt",
-    15: "Echo-Schnitt",
-    16: "Bass-Wechsel am Ende",
-    18: "Bass-Wechsel + Tiefpass aus",
+    5: "Bass swap + filter out",
+    6: "Bass swap + echo",
+    7: "Bass and mid swap",
+    9: "Filter fade-in",
+    12: "Reverb cut",
+    13: "Riser cut",
+    14: "Reverb + riser cut",
+    15: "Echo cut",
+    16: "Bass swap at the end",
+    18: "Bass swap + low-pass out",
   };
-  const presetName = (id) => PRESETS[id] || MORE_PRESETS[id] || `Vorlage #${id}`;
+  const presetName = (id) => PRESETS[id] || MORE_PRESETS[id] || `Preset #${id}`;
   const BEAT_PRESETS = [2, 4, 17, 3, 21, 22, 10, 19, 13, 6, 7, 16, 15, 18];
   const NOBEAT_PRESETS = [1, 20, 11, 8, 22, 15, 12, 13, 14, 9];
   // Lautstärke folgt dem Gesang: singt ein Song allein, wird er kurz lauter und der andere leiser.
@@ -613,19 +613,19 @@
     const po = p.presetObj?.id === p.presetId ? p.presetObj : null;
     const st = await volumeStyleFor(p.presetId, po?.volumeStyleOverride?.id);
     const outC = po?.volumeOutCurveOverride || st?.fadeOutCurves, inC = po?.volumeInCurveOverride || st?.fadeInCurves;
-    try { return shapeVolume(outC, inC, p.cand, A, B); } catch (e) { console.warn("[PMX] Lautstärkekurve", e); return null; }
+    try { return shapeVolume(outC, inC, p.cand, A, B); } catch (e) { console.warn("[PMX] Volume curve", e); return null; }
   }
 
   // kurze Erklärung zu besonderen Übergängen (Vorlage + Situation)
   function specialNote(p) {
     const c = p.cand;
     if (!c) return "";
-    if (p.presetId === 13 && c.dropHit) return p.beat ? "✦ Drop-Landung: Spannung baut sich auf, der neue Song setzt genau im Drop ein" : "✦ Riser-Schnitt direkt in den Drop des neuen Songs";
-    return { 15: "✦ Echo-Schnitt: der alte Song friert als Echo ein, der neue startet kraftvoll", 12: "✦ Hall-Abgang in den ruhigeren Song",
-      14: "✦ Hall und Riser: der alte Song verhallt, Spannung baut sich auf, dann setzt der neue ein",
-      6: "✦ Bass-Wechsel mit Echo – kaschiert den Satzschnitt", 7: "✦ Bass und Mitten wechseln getrennt – die Tonarten reiben sich nicht",
-      16: "✦ Der Bass des neuen Songs setzt erst am Ende ein", 18: "✦ Refrain läuft weiter, der neue Song übernimmt mit dem Bass",
-      9: "✦ Filter-Einblende in ein leises Intro" }[p.presetId] || "";
+    if (p.presetId === 13 && c.dropHit) return p.beat ? "✦ Drop landing: tension builds up and the new song comes in right on the drop" : "✦ Riser cut straight into the drop of the new song";
+    return { 15: "✦ Echo cut: the old song freezes into an echo, the new one starts with full force", 12: "✦ Reverb exit into the calmer song",
+      14: "✦ Reverb and riser: the old song fades into reverb, tension builds up, then the new one comes in",
+      6: "✦ Bass swap with echo, hides the cut in the vocal line", 7: "✦ Bass and mids swap separately, so the keys don't clash",
+      16: "✦ The bass of the new song only comes in at the end", 18: "✦ The chorus keeps going, the new song takes over with the bass",
+      9: "✦ Filter fade-in into a quiet intro" }[p.presetId] || "";
   }
 
   // ---------------------------------------------------------------------------
@@ -858,18 +858,18 @@
 
   // Effekte (auf den ausklingenden Song) und Loops – IDs aus Spotifys Mix
   const FX = {
-    0: "Kein Effekt",
-    5: "Echo ½ Beat (ausklingen)",
-    11: "Echo 1 Beat (ausklingen)",
-    4: "Echo ½ Beat (mit Schnitt)",
-    3: "Hall (ausklingen)",
-    2: "Hall (mit Schnitt)",
-    8: "Delay ½ Beat (mit Schnitt)",
+    0: "No effect",
+    5: "Echo ½ beat (fade out)",
+    11: "Echo 1 beat (fade out)",
+    4: "Echo ½ beat (with cut)",
+    3: "Reverb (fade out)",
+    2: "Reverb (with cut)",
+    8: "Delay ½ beat (with cut)",
   };
   const LOOPS = {
-    0: "Kein Loop", 2: "Loop 4 Beats", 3: "Loop 8 Beats", 4: "Loop 16 Beats", 5: "Loop-Rolle (Aufbau)",
-    32: "Phrasen-Loop (8 Takte)", 33: "Später Loop (Song läuft erst weiter)", 34: "Loop-Aufbau 16 → 2 Beats",
-    35: "Refrain-Loop (8 Takte)", 36: "Refrain-Loop (4 Takte)",
+    0: "No loop", 2: "Loop 4 beats", 3: "Loop 8 beats", 4: "Loop 16 beats", 5: "Loop roll (build-up)",
+    32: "Phrase loop (8 bars)", 33: "Late loop (song keeps playing first)", 34: "Loop build-up 16 → 2 beats",
+    35: "Chorus loop (8 bars)", 36: "Chorus loop (4 bars)",
   };
   // Ablauf eines Loops: Blöcke mit Länge in Beats, start/end = Anteil der Übergangsdauer.
   // 2–4 sind Spotifys eigene Loops; ab 32 eigene Block-Folgen (loopingOutBlocksOverride).
@@ -878,16 +878,16 @@
     3: { blocks: [{ beats: 8, start: 0, end: 1 }], cost: 0.7 },
     4: { blocks: [{ beats: 16, start: 0, end: 1 }], cost: 0.45 },
     32: { style: 4, blocks: [{ beats: 32, start: 0, end: 1 }], cost: 0.3,
-      note: "Phrasen-Loop: eine ganze 8-Takt-Phrase des alten Songs läuft unter dem neuen weiter" },
+      note: "Phrase loop: a full 8-bar phrase of the old song keeps playing under the new one" },
     33: { style: 4, blocks: [{ beats: 16, start: 0.45, end: 1 }], cost: 0.3,
-      note: "Später Loop: der alte Song läuft erst normal weiter, dann wiederholt sich seine letzte Phrase" },
+      note: "Late loop: the old song keeps playing normally at first, then its last phrase repeats" },
     34: { style: 4, build: true, cost: 0.55,
       blocks: [{ beats: 16, start: 0.15, end: 0.55 }, { beats: 8, start: 0.55, end: 0.75 }, { beats: 4, start: 0.75, end: 0.9 }, { beats: 2, start: 0.9, end: 1 }],
-      note: "Loop-Aufbau: die Wiederholung wird immer kürzer und baut Spannung auf" },
+      note: "Loop build-up: the repeat gets shorter and shorter and builds tension" },
     35: { style: 4, hook: true, blocks: [{ beats: 32, start: 0, end: 1 }], cost: 0.5,
-      note: "Refrain-Loop: der Refrain des alten Songs läuft als Loop über das Intro des neuen" },
+      note: "Chorus loop: the chorus of the old song loops over the intro of the new one" },
     36: { style: 4, hook: true, blocks: [{ beats: 16, start: 0, end: 1 }], cost: 0.6,
-      note: "Refrain-Loop: ein Stück aus dem Refrain des alten Songs läuft als Loop weiter" },
+      note: "Chorus loop: a piece of the old song's chorus keeps looping" },
   };
   const AUTO_LOOPS = [0, 4, 32, 33, 34, 35, 36];
   // Abschnitte im alten Song während des Übergangs: frei (Song läuft) oder Loop (Stück wird wiederholt)
@@ -1061,17 +1061,17 @@
     const L = [], add = (label, t, end, kind) => { if (t >= 0 && t <= S.dur && !L.some((x) => Math.abs(x.t - t) < 2.5 && x.end === end)) L.push({ label, t: Math.round(t * 10) / 10, end, kind }); };
     const top = (types) => S.points.filter((q) => types.includes(q.type)).sort((x, y) => y.w - x.w).slice(0, 3).sort((x, y) => x.t - y.t);
     if (side === "out") {
-      add("Liedende", S.dur - 0.5, 1, "ende");
-      (S.hookIdx || []).map((i) => S.downbeats[i] + 8 * S.barLen).filter((t) => t > S.dur * 0.45).sort((x, y) => y - x).slice(0, 2).reverse().forEach((t) => add("nach Refrain " + fmtTime(t), t, 0, "refrain"));
+      add("End of song", S.dur - 0.5, 1, "ende");
+      (S.hookIdx || []).map((i) => S.downbeats[i] + 8 * S.barLen).filter((t) => t > S.dur * 0.45).sort((x, y) => y - x).slice(0, 2).reverse().forEach((t) => add("after chorus " + fmtTime(t), t, 0, "refrain"));
       let lastVoc = 0; for (let t = S.dur * 0.5; t < S.dur; t += 0.5) if (at(S.voc, t) > 0.5) lastVoc = t;
-      if (S.hasVoc && lastVoc && lastVoc < S.dur - 6) add("nach letztem Gesang " + fmtTime(lastVoc + 1), lastVoc + 1, 0, "gesangAus");
-      top([1]).forEach((q) => add("beliebter Ausstieg " + fmtTime(q.t), q.t, 0, "beliebtAus"));
+      if (S.hasVoc && lastVoc && lastVoc < S.dur - 6) add("after last vocals " + fmtTime(lastVoc + 1), lastVoc + 1, 0, "gesangAus");
+      top([1]).forEach((q) => add("popular exit " + fmtTime(q.t), q.t, 0, "beliebtAus"));
     } else {
-      add("Liedanfang", 0, 0, "anfang");
+      add("Start of song", 0, 0, "anfang");
       (S.drops || []).filter((t) => t < 75).slice(0, 2).forEach((t) => add("Drop " + fmtTime(t), t, beat ? 1 : 0, "drop"));
       let first = -1; for (let t = 0; t < S.dur * 0.5; t += 0.5) if (at(S.voc, t) > 0.5) { first = t; break; }
-      if (S.hasVoc && first > 4) add("vor erstem Gesang " + fmtTime(first), beat ? first : Math.max(0, first - 2), beat ? 1 : 0, "gesangEin");
-      top([3]).forEach((q) => add("beliebter Einstieg " + fmtTime(q.t), q.t, 0, "beliebtEin"));
+      if (S.hasVoc && first > 4) add("before first vocals " + fmtTime(first), beat ? first : Math.max(0, first - 2), beat ? 1 : 0, "gesangEin");
+      top([3]).forEach((q) => add("popular entry " + fmtTime(q.t), q.t, 0, "beliebtEin"));
     }
     return L;
   }
@@ -1225,7 +1225,7 @@
         M[i][j] = (cons.real ? 0.8 : 0) + (c ? c.cost : fallbackCost(tracks[i], tracks[j])) + (c && !c.beat ? (state.bpmMode === "strict" ? 4 : state.bpmMode === "prefer" ? 1.5 : 0) : 0); // prefer: ohne Schalter in der Oberfläche
         done++;
       }
-      onProgress?.(`Bewerte alle möglichen Übergänge … ${Math.round((done / total) * 100)} %`);
+      onProgress?.(`Rating all possible transitions … ${Math.round((done / total) * 100)} %`);
       await sleep(0);
     }
     const units = cons.blocks?.length ? cons.blocks : tracks.map((_, i) => [i]);
@@ -1297,7 +1297,7 @@
       if (c < curC || Math.random() < 0.05) { cur = q; curC = c; }
       if (c < bestC) { bestC = c; bestP = q; }
       if (++rounds % 3 === 0) {
-        onProgress?.(`Suche die beste Reihenfolge … ${Math.min(100, Math.round(((Date.now() - t0) / (seconds * 1000)) * 100))} %`);
+        onProgress?.(`Looking for the best order … ${Math.min(100, Math.round(((Date.now() - t0) / (seconds * 1000)) * 100))} %`);
         await sleep(0);
       }
     }
@@ -1503,7 +1503,7 @@
     }
     const pairs = [];
     for (const [li, l] of lists.slice(0, 120).entries()) {
-      onProgress?.(`Durchsuche Playlists … ${li + 1}/${Math.min(lists.length, 120)}`);
+      onProgress?.(`Searching playlists … ${li + 1}/${Math.min(lists.length, 120)}`);
       const c = await safe(() => P.PlaylistAPI.getContents(l.uri));
       const items = c?.items || [];
       for (let i = 0; i < items.length - 1; i++)
@@ -1514,7 +1514,7 @@
     const samples = [];
     let done = 0;
     await pool(pairs, 6, async ({ l, a, b }) => {
-      onProgress?.(`Lerne aus echten Übergängen … ${++done}/${pairs.length}`);
+      onProgress?.(`Learning from real transitions … ${++done}/${pairs.length}`);
       const custom = await safe(() => MIX.getCustomTransitionForTrackPair(l.uri, a.uri, b.uri, { trackAUid: a.uid, trackBUid: b.uid }));
       const o = custom?.overlap;
       if (!o || !custom.preset) return;
@@ -1687,14 +1687,14 @@
           await withTimeout(MIX.setTransitionForTrack(uri, j.a.uid, j.tr, j.prev ? { previousTransition: { type: "auto", transition: j.prev } } : undefined), 15000);
           return true;
         } catch (e) {
-          console.warn("[PlaylistMixer] Übergang schreiben", e);
+          console.warn("[PlaylistMixer] writing transition", e);
           await sleep(500 * (k + 1));
         }
       }
       return false;
     };
     let n = 0;
-    for (const j of jobs) { onProgress?.(`Schreibe Übergänge … ${++n}/${jobs.length}`); await put(j); }
+    for (const j of jobs) { onProgress?.(`Writing transitions … ${++n}/${jobs.length}`); await put(j); }
     for (let pass = 0; pass < 3; pass++) {
       await sleep(900);
       MIX.invalidateTransitionCache(uri);
@@ -1711,7 +1711,7 @@
         if (!j.ok) bad.push(j);
       });
       if (!bad.length) break;
-      onProgress?.(`Korrigiere ${bad.length} Übergänge …`);
+      onProgress?.(`Fixing ${bad.length} transitions …`);
       for (const j of bad) await put(j);
     }
     if (record) {
@@ -1733,7 +1733,7 @@
     const matches = () => cur.length === target.length && cur.every((u, k) => u === target[k]);
     if (matches()) return true;
     if (present.size !== cur.length || !cur.every(Boolean)) {
-      throw new Error("Die Einträge der Playlist sind nicht eindeutig. Bitte lade die Playlist neu.");
+      throw new Error("Some entries of this playlist cannot be told apart. Please reload the playlist.");
     }
     for (let pass = 0; pass < 3; pass++) {
       // Leave excluded entries in place and use them as anchors, never as move subjects.
@@ -1742,7 +1742,7 @@
         if (!selected.has(uid)) continue;
         const from = cur.indexOf(uid);
         if (from === (k === 0 ? 0 : cur.indexOf(prev) + 1)) continue;
-        onProgress?.(`Sortiere um … ${k + 1}/${target.length}`);
+        onProgress?.(`Reordering … ${k + 1}/${target.length}`);
         await P.PlaylistAPI.move(uri, [{ uid }], k === 0 ? { before: "start" } : { after: { uid: prev } });
         cur.splice(from, 1);
         cur.splice(k === 0 ? 0 : cur.indexOf(prev) + 1, 0, uid);
@@ -1752,7 +1752,7 @@
       if (matches()) return true;
       if (cur.length !== target.length || new Set(cur).size !== cur.length || cur.some((u) => !present.has(u))) break;
     }
-    throw new Error("Die neue Reihenfolge konnte nicht vollständig übernommen werden.");
+    throw new Error("The new order could not be applied completely.");
   }
 
   async function addAndAssign(uri, tracks, location = { after: "end" }) {
@@ -1780,14 +1780,14 @@
       added: [],
     };
     if (!store("backups", backups)) {
-      throw new Error("Sicherung konnte nicht gespeichert werden (Speicher voll). Playlist wurde nicht geändert.");
+      throw new Error("The backup could not be saved (storage full). The playlist was not changed.");
     }
     const rem = s.items.filter((t) => s.removed.has(t.uid));
-    if (rem.length) { onProgress?.("Entferne Songs …"); await P.PlaylistAPI.remove(uri, rem.map((t) => ({ uid: t.uid, uri: t.uri }))); }
+    if (rem.length) { onProgress?.("Removing songs …"); await P.PlaylistAPI.remove(uri, rem.map((t) => ({ uid: t.uid, uri: t.uri }))); }
     let backupPartial = false;
     const newOnes = state.ordered.filter((t) => t.isNew);
     if (newOnes.length) {
-      onProgress?.("Füge Songs hinzu …");
+      onProgress?.("Adding songs …");
       await addAndAssign(uri, newOnes);
       backups[uri].added = newOnes.map((t) => t.uid).filter(Boolean);
       if (!store("backups", backups)) backupPartial = true;
@@ -1841,7 +1841,7 @@
 
   const IMPROVE_VARIANTS = ["long", "balanced", "xlong", "short"];
   async function improveTransition(plUri, a, b, variant = 0) {
-    if (!a || !b) throw new Error("Songs nicht gefunden");
+    if (!a || !b) throw new Error("Songs not found");
     await pool([a, b], 2, (t) => features(t));
     await analyzeTracks([a, b]);
     // aktuelle Vorlage auslesen: weitere Klicks sollen etwas anderes ausprobieren
@@ -1857,12 +1857,12 @@
       p = await planPair(a, b, overrides, recent);
     } finally { state.lenPref = prevPref; }
     const tr = compose(p);
-    if (!tr) throw new Error("Spotify kann diese zwei Songs nicht mixen");
+    if (!tr) throw new Error("Spotify can't mix these two songs");
     await MIX.setMixState(plUri, true);
     const r = await writeAll(plUri, [{ a, b, tr, prev: p.tmpl }]);
-    if (!r.ok) throw new Error("Übergang konnte nicht gespeichert werden");
-    const len = p.beat ? `${p.cand?.bars} Takte` : `${Math.round(p.cand?.D || 0)} s`;
-    return `${presetName(p.presetId)}, ${len}${p.fxId ? ", " + FX[p.fxId] : ""}${p.loopStyle ? ", " + LOOPS[p.loopStyle] : ""} · Qualität ${p.quality}/100`;
+    if (!r.ok) throw new Error("The transition could not be saved");
+    const len = p.beat ? `${p.cand?.bars} bars` : `${Math.round(p.cand?.D || 0)} s`;
+    return `${presetName(p.presetId)}, ${len}${p.fxId ? ", " + FX[p.fxId] : ""}${p.loopStyle ? ", " + LOOPS[p.loopStyle] : ""} · quality ${p.quality}/100`;
   }
 
   // ---------------------------------------------------------------------------
@@ -1913,7 +1913,7 @@
           const info = await artistInfo(uri);
           info.top.slice(0, 5).forEach((x) => add(x, 1.5, a.name));
           const rel = await Promise.all(info.related.slice(0, 4).map((r) => artistInfo(r.uri)));
-          rel.forEach((ri, k) => ri.top.slice(0, 3).forEach((x) => add(x, 1.3, `ähnlich wie ${a.name}`)));
+          rel.forEach((ri, k) => ri.top.slice(0, 3).forEach((x) => add(x, 1.3, `similar to ${a.name}`)));
         })
       ),
     ]);
@@ -1973,20 +1973,20 @@
     };
     const seedArtists = state.seeds.filter((s) => s.type === "artist");
     const theme = state.theme.trim();
-    await Promise.all(seedArtists.map((s) => safe(async () => (await artistInfo(s.uri)).related.forEach((r, i) => add(r, 3 - i * 0.1, `ähnlich wie ${s.name}`)))));
+    await Promise.all(seedArtists.map((s) => safe(async () => (await artistInfo(s.uri)).related.forEach((r, i) => add(r, 3 - i * 0.1, `similar to ${s.name}`)))));
     if (theme) {
       const r = await safe(() => search(theme, 20));
       const lists = await Promise.all((r?.playlists || []).slice(0, 6).map((p) => playlistTracks(p.uri, 80)));
       const f = new Map();
       lists.flat().forEach((t) => t.artists.forEach((a) => a.uri && f.set(a.uri, { a, n: (f.get(a.uri)?.n || 0) + 1 })));
-      [...f.values()].filter((x) => x.n >= 2).forEach((x) => add(x.a, Math.min(4, x.n * 0.5), `typisch für „${theme}“`));
+      [...f.values()].filter((x) => x.n >= 2).forEach((x) => add(x.a, Math.min(4, x.n * 0.5), `typical of “${theme}”`));
     }
     // dein Geschmack: ähnliche Künstler deiner meistgehörten Künstler
     await Promise.all(
       taste.slice(0, 8).map((a) =>
         safe(async () => {
-          (await artistInfo(a.uri)).related.slice(0, 8).forEach((r) => add(r, seedArtists.length || theme ? 0.8 : 2, `passt zu deinem Geschmack (${a.name})`));
-          if (filter === "taste") add(a, seedArtists.length || theme ? 0.5 : 1.5, "hörst du oft");
+          (await artistInfo(a.uri)).related.slice(0, 8).forEach((r) => add(r, seedArtists.length || theme ? 0.8 : 2, `matches your taste (${a.name})`));
+          if (filter === "taste") add(a, seedArtists.length || theme ? 0.5 : 1.5, "you listen to them a lot");
         })
       )
     );
@@ -1996,7 +1996,7 @@
       if (c.why.size > 1) c.s += c.why.size * 0.8; // mehrere Gründe = passt besser
     });
     if (filter === "new") list = list.filter((c) => !c.isKnown);
-    if (filter === "taste") list = list.filter((c) => c.isKnown || [...c.why].some((w) => w.startsWith("passt zu deinem")));
+    if (filter === "taste") list = list.filter((c) => c.isKnown || [...c.why].some((w) => w.startsWith("matches your")));
     list.sort((a, b) => b.s - a.s);
     const top = list.slice(0, 14);
     await pool(top.filter((c) => !c.image), 4, async (c) => (c.image = (await artistInfo(c.uri)).image || ""));
@@ -2048,7 +2048,7 @@
         const since = Math.max(Date.now() - 21 * 864e5, (w.since || Date.now()) - 14 * 864e5);
         const fresh = [];
         for (const [k, a] of artists.entries()) {
-          onProgress?.(`Prüfe „${w.name}“ … ${k + 1}/${artists.length}`);
+          onProgress?.(`Checking “${w.name}” … ${k + 1}/${artists.length}`);
           artistCache.delete(a);
           const info = await artistInfo(a);
           for (const rel of info.releases.filter((r) => r.date >= since)) {
@@ -2065,7 +2065,7 @@
             if (fitDistance(t, prof) - 0.08 > prof.threshold) continue;
             found++;
             if (w.mode === "auto") {
-              if (await safe(() => insertTrack(uri, t))) notify(`„${t.name}“ von ${t.artists[0]?.name} zu „${w.name}“ hinzugefügt.`);
+              if (await safe(() => insertTrack(uri, t))) notify(`Added “${t.name}” by ${t.artists[0]?.name} to “${w.name}”.`);
             } else {
               const pending = store("pending") || [];
               if (!pending.some((p) => p.pl === uri && p.track.uri === t.uri)) pending.push({ pl: uri, plName: w.name, track: t, at: Date.now() });
@@ -2078,7 +2078,7 @@
       }
       const pend = (store("pending") || []).length;
       updateBadge();
-      if (found && pend) notify(`🎵 Neue passende Songs gefunden – im Playlist Mixer unter „Neue Songs“ bestätigen (${pend}).`);
+      if (found && pend) notify(`🎵 New matching songs found. Confirm them in Playlist Mixer under “New songs” (${pend}).`);
     } finally {
       checking = false;
     }
@@ -2126,11 +2126,11 @@
         .map((r) => {
           if (r.kind === "head") return `<h4>${esc(r.text)}</h4>`;
           const i = pk.indexOf(r);
-          if (r.kind === "back") return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><div class="meta"><div>← zurück zu „${esc(lastQuery)}“</div></div></div>`;
+          if (r.kind === "back") return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><div class="meta"><div>← back to “${esc(lastQuery)}”</div></div></div>`;
           if (r.kind === "artist")
-            return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov round" alt="" src="${esc(r.a.image)}"><div class="meta"><div>${esc(r.a.name)}</div><div class="muted">Künstler · Songs anzeigen ›</div></div></div>`;
+            return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov round" alt="" src="${esc(r.a.image)}"><div class="meta"><div>${esc(r.a.name)}</div><div class="muted">Artist · show songs ›</div></div></div>`;
           const t = r.t;
-          return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov" alt="" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div><span class="tag">+ hinzufügen</span></div>`;
+          return `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov" alt="" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div><span class="tag">+ add</span></div>`;
         })
         .join("");
       syncList(sel);
@@ -2144,19 +2144,19 @@
       artistView = null;
       rows = [];
       if (r.tracks.length) rows.push({ kind: "head", text: "Songs" }, ...r.tracks.slice(0, 6).map((t) => ({ kind: "track", t })));
-      if (r.artists.length) rows.push({ kind: "head", text: "Künstler" }, ...r.artists.slice(0, 4).map((a) => ({ kind: "artist", a })));
-      if (!rows.length) rows.push({ kind: "head", text: "Nichts gefunden" });
+      if (r.artists.length) rows.push({ kind: "head", text: "Artists" }, ...r.artists.slice(0, 4).map((a) => ({ kind: "artist", a })));
+      if (!rows.length) rows.push({ kind: "head", text: "Nothing found" });
       sel = 0;
       show();
     };
     const openArtist = async (a) => {
       const my = ++req;
-      rows = [{ kind: "head", text: `Songs von ${a.name} – lädt …` }];
+      rows = [{ kind: "head", text: `Songs by ${a.name} – loading …` }];
       show();
       const info = await artistInfo(a.uri);
       if (my !== req) return;
       artistView = a;
-      rows = [{ kind: "back" }, { kind: "head", text: `Beliebte Songs von ${a.name}` }, ...info.top.slice(0, 10).map((t) => ({ kind: "track", t }))];
+      rows = [{ kind: "back" }, { kind: "head", text: `Popular songs by ${a.name}` }, ...info.top.slice(0, 10).map((t) => ({ kind: "track", t }))];
       sel = info.top.length ? 1 : 0;
       show();
     };
@@ -2194,7 +2194,7 @@
     input.setAttribute("aria-controls", drop.id);
     input.setAttribute("aria-expanded", "false");
     drop.setAttribute("role", "listbox");
-    drop.setAttribute("aria-label", "Suchvorschläge");
+    drop.setAttribute("aria-label", "Search suggestions");
     return (sel) => {
       const options = drop.querySelectorAll(".res");
       let active;
@@ -2217,9 +2217,9 @@
   // Vorschläge mit mehr Abwechslung: neue Künstler, andere Sprachen/Länder
   // ---------------------------------------------------------------------------
   const SUGG_MODES = {
-    similar: "Ähnlich wie die Playlist",
-    newartists: "Neue Künstler, gleicher Stil",
-    otherlang: "Andere Sprachen/Länder, gleicher Stil",
+    similar: "Similar to the playlist",
+    newartists: "New artists, same style",
+    otherlang: "Other languages/countries, same style",
   };
   // Künstler aus dem "Umfeld" der Playlist: ähnliche Künstler und deren ähnliche Künstler
   async function relatedCircle(topArtists, perArtist = 8, second = 5) {
@@ -2234,7 +2234,7 @@
 
   // Genre aus den Playlists ablesen, in denen die Künstler entdeckt werden, und dasselbe Genre in anderen Sprachen suchen
   const LANG_OF = { DE: "de", AT: "de", CH: "de", FR: "fr", BE: "fr", GB: "en", US: "en", CA: "en", AU: "en", IE: "en", IT: "it", ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", TR: "tr", NL: "nl", PL: "pl", BR: "pt", PT: "pt", SE: "sv", NO: "no", DK: "da", RU: "ru", GR: "el", RO: "ro", MA: "ar", DZ: "ar", EG: "ar", JP: "ja", KR: "ko" };
-  const LANG_NAME = { de: "Deutsch", fr: "Französisch", en: "Englisch", it: "Italienisch", es: "Spanisch", tr: "Türkisch", nl: "Niederländisch", pl: "Polnisch", pt: "Portugiesisch", ko: "Koreanisch", ja: "Japanisch" };
+  const LANG_NAME = { de: "German", fr: "French", en: "English", it: "Italian", es: "Spanish", tr: "Turkish", nl: "Dutch", pl: "Polish", pt: "Portuguese", ko: "Korean", ja: "Japanese" };
   const GENRES = [
     [/rap|hip ?hop|trap|drill|modus mio|straße|street/i, "rap"],
     [/r&b|rnb|soul/i, "rnb"],
@@ -2315,7 +2315,7 @@
       pick.forEach((a, k) =>
         infos[k].top.slice(0, 4).forEach((t) => {
           if (inPl.has(t.uri) || seen.has(t.uri) || cands.some((c) => c.track.uri === t.uri)) return;
-          cands.push({ track: t, score: a.hop === 1 ? 1.5 : 1, reasons: new Set([`neu · ähnlich wie ${a.via}`]) });
+          cands.push({ track: t, score: a.hop === 1 ? 1.5 : 1, reasons: new Set([`new · similar to${a.via}`]) });
         })
       );
     }
@@ -2341,14 +2341,14 @@
     await loadSource(uri);
     const tracks = state.src.items;
     let d = 0;
-    await pool(tracks, 6, async (t) => { await features(t); onProgress?.(`Analysiere … ${++d}/${tracks.length}`); });
-    await analyzeTracks(tracks, (k, n) => onProgress?.(`Analysiere … ${k}/${n}`));
+    await pool(tracks, 6, async (t) => { await features(t); onProgress?.(`Analyzing … ${++d}/${tracks.length}`); });
+    await analyzeTracks(tracks, (k, n) => onProgress?.(`Analyzing … ${k}/${n}`));
     state.ordered = keepOrder(tracks);
-    await planAll((k, n) => onProgress?.(`Berechne Übergänge … ${k}/${n}`));
+    await planAll((k, n) => onProgress?.(`Calculating transitions … ${k}/${n}`));
     const prevTarget = state.target;
     state.target = "keep";
     try {
-      return await applyToExisting((m) => onProgress?.(m.replace("Schreibe Übergänge … ", "Speichere ")));
+      return await applyToExisting((m) => onProgress?.(m.replace("Writing transitions … ", "Saving ")));
     } finally {
       state.target = prevTarget;
     }
@@ -2370,17 +2370,21 @@
     return best;
   }
 
+  // Spotify labels its own buttons in the user's language. Read the label from Spotify's dictionary, with English and German as a fallback.
+  const spotifyLabels = (key, ...fallback) => new Set([Spicetify.Locale?._dictionary?.[key], ...fallback].filter((s) => typeof s === "string" && s));
+
   function injectMixUI() {
     const uri = playlistFromPath();
     if (!uri || !state.ownLists?.some((l) => l.uri === uri)) return;
-    // 1) neben Spotifys "Mixen"-Button
-    const mixBtn = [...document.querySelectorAll("main button")].find((b) => b.getAttribute("aria-label") === "Mixen");
+    // 1) neben Spotifys "Mix"-Button
+    const mixLabels = spotifyLabels("web-player.playlist-mixing.mix", "Mix", "Mixen");
+    const mixBtn = [...document.querySelectorAll("main button")].find((b) => mixLabels.has(b.getAttribute("aria-label")));
     if (mixBtn && !mixBtn.parentElement.parentElement.querySelector(".pmx-mixall")) {
       const tpl = [...mixBtn.parentElement.parentElement.querySelectorAll("button")].find((b) => b !== mixBtn) || mixBtn;
       const b = document.createElement("button");
       b.className = tpl.className + " pmx-mixall";
-      b.title = "Ersetzt Spotifys automatische Übergänge durch die des Playlist Mixers (deine eigenen bleiben, Reihenfolge bleibt)";
-      b.innerHTML = `<span class="pmx-mixall-ic">${MIXER_ICON}</span><span class="pmx-mixall-txt">Mit Mixer verbessern</span>`;
+      b.title = "Replaces Spotify's automatic transitions with those of Playlist Mixer (your own transitions and the order stay)";
+      b.innerHTML = `<span class="pmx-mixall-ic">${MIXER_ICON}</span><span class="pmx-mixall-txt">Improve with Mixer</span>`;
       b.addEventListener("click", async () => {
         const u = playlistFromPath();
         if (!u || mixBusy.has(u)) return;
@@ -2389,33 +2393,34 @@
         b.disabled = true;
         try {
           const r = await quickImproveAll(u, (m) => (txt.textContent = m));
-          notify(`${r.ok} Übergänge verbessert${r.kept ? `, ${r.kept} eigene behalten` : ""}${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`);
+          notify(`${r.ok} transitions improved${r.kept ? `, ${r.kept} of your own kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
         } catch (e) {
           console.error(e);
-          notify("Verbessern fehlgeschlagen: " + e.message, true);
+          notify("Improving failed: " + e.message, true);
         }
-        txt.textContent = "Mit Mixer verbessern";
+        txt.textContent = "Improve with Mixer";
         b.disabled = false;
         mixBusy.delete(u);
       });
       mixBtn.parentElement.insertAdjacentElement("afterend", b);
     }
     // 2) ✨ an jedem Übergang in der Songliste
-    document.querySelectorAll('main button[aria-label="Übergang abspielen"]').forEach((play) => {
+    const playLabels = spotifyLabels("web-player.playlist-mixing.tracklist-transition.play-transition", "Play transition", "Übergang abspielen");
+    [...document.querySelectorAll("main button[aria-label]")].filter((b) => playLabels.has(b.getAttribute("aria-label"))).forEach((play) => {
       if (play.parentElement.querySelector(".pmx-tr-btn")) return;
       const b = document.createElement("button");
       b.className = "pmx-tr-btn";
-      b.title = "Diesen Übergang mit dem Playlist Mixer berechnen (nochmal klicken = andere Variante)";
+      b.title = "Calculate this transition with Playlist Mixer (click again for another version)";
       b.textContent = "✨";
       b.addEventListener("click", async (e) => {
         e.stopPropagation();
         const u = playlistFromPath();
         const i = pairIndexFor(b);
-        if (!u || i == null) return notify("Übergang nicht gefunden.", true);
+        if (!u || i == null) return notify("Transition not found.", true);
         // Die Zeilennummer zählt auch lokale Dateien und Episoden. Erst das Paar wählen, dann filtern.
         const items = await playlistItems(u);
         const [a, c] = itemsToTracks(items.slice(i, i + 2));
-        if (!a || !c) return notify("Übergang nicht gefunden.", true);
+        if (!a || !c) return notify("Transition not found.", true);
         const key = `${u}|${a.uid}`;
         (state.trImprove ||= {})[key] = (state.trImprove[key] || 0) + 1;
         b.textContent = "…";
@@ -2423,10 +2428,10 @@
           // ist schon ein Mixer-Übergang gesetzt, gleich eine andere Variante probieren
           const cur = a.hasAttr ? await safe(() => MIX.getCustomTransitionForTrackPair(u, a.uri, c.uri, { trackAUid: a.uid, trackBUid: c.uid })) : null;
           const txt = await improveTransition(u, a, c, state.trImprove[key] - (cur ? 0 : 1));
-          notify(`„${a.name}“ → „${c.name}“: ${txt}`);
+          notify(`“${a.name}” → “${c.name}”: ${txt}`);
         } catch (err) {
           console.error(err);
-          notify("Übergang konnte nicht berechnet werden: " + err.message, true);
+          notify("The transition could not be calculated: " + err.message, true);
         }
         b.textContent = "✨";
       });
@@ -2440,9 +2445,9 @@
   function modeTabs() {
     const pend = (store("pending") || []).length;
     return `<div class="tabs">
-      <button class="tab ${state.mode === "new" ? "on" : ""}" data-mode="new">Neue Playlist</button>
-      <button class="tab ${state.mode === "existing" ? "on" : ""}" data-mode="existing">Bestehende Playlist</button>
-      <button class="tab ${state.mode === "pending" ? "on" : ""}" data-mode="pending">Neue Songs${pend ? ` <span class="badge">${pend}</span>` : ""}</button>
+      <button class="tab ${state.mode === "new" ? "on" : ""}" data-mode="new">New playlist</button>
+      <button class="tab ${state.mode === "existing" ? "on" : ""}" data-mode="existing">Existing playlist</button>
+      <button class="tab ${state.mode === "pending" ? "on" : ""}" data-mode="pending">New songs${pend ? ` <span class="badge">${pend}</span>` : ""}</button>
     </div>`;
   }
   function bindModeTabs() {
@@ -2460,79 +2465,79 @@
     const watch = src && (store("watches") || {})[src.uri];
     let html = modeTabs() + `<div>
         <label for="pmx-pl">Playlist</label>
-        <select id="pmx-pl"><option value="">${lists ? "– auswählen –" : "Lade deine Playlists …"}</option>
+        <select id="pmx-pl"><option value="">${lists ? "– choose –" : "Loading your playlists …"}</option>
           ${(lists || []).map((l) => `<option value="${esc(l.uri)}" ${src?.uri === l.uri ? "selected" : ""}>${esc(l.name)} (${l.n ?? "?"})</option>`).join("")}
-          ${src && lists && !lists.some((l) => l.uri === src.uri) ? `<option value="${esc(src.uri)}" selected>${esc(src.name)} (nicht deine – wird als Kopie gespeichert)</option>` : ""}
+          ${src && lists && !lists.some((l) => l.uri === src.uri) ? `<option value="${esc(src.uri)}" selected>${esc(src.name)} (not yours, will be saved as a copy)</option>` : ""}
         </select>
       </div>`;
     if (src) {
       const cnt = { yours: 0, ours: 0, broken: 0, auto: 0 };
       src.items.slice(0, -1).forEach((t) => cnt[t.customState || "auto"]++);
-      const stateTxt = { yours: "dein eigener Übergang", ours: "Übergang von der Erweiterung", broken: "⚠ Übergang passt nicht mehr (Spotify spielt Automatik)", auto: "" };
-      html += `<div class="note">📌 Song bleibt auf seinem Platz · 🔗 die zwei Songs bleiben zusammen, ihr Übergang bleibt · ✕ Song entfernen.<br>
-          Übergänge jetzt: ${cnt.yours} von dir · ${cnt.ours} von der Erweiterung · ${cnt.broken + cnt.auto} automatisch/kaputt.
-          ${src.skipped ? `<br>${src.skipped} Einträge (Podcasts, lokale Dateien oder mehr als 150 Songs) bleiben unverändert.` : ""}</div>
+      const stateTxt = { yours: "your own transition", ours: "transition from the extension", broken: "⚠ transition no longer fits (Spotify plays its automatic one)", auto: "" };
+      html += `<div class="note">📌 song keeps its position · 🔗 the two songs stay together and keep their transition · ✕ remove song.<br>
+          Transitions now: ${cnt.yours} by you · ${cnt.ours} by the extension · ${cnt.broken + cnt.auto} automatic/broken.
+          ${src.skipped ? `<br>${src.skipped} entries (podcasts, local files or more than 150 songs) stay unchanged.` : ""}</div>
         <div class="list">${src.items
           .map((t, i) => {
             const pin = src.keepPos.has(t.uid), link = src.keepLink.has(t.uid), rm = src.removed.has(t.uid);
             const row = `<div class="trk ${rm ? "rm" : ""}">
               <span class="muted" style="width:22px;text-align:right;flex:none">${i + 1}</span>
               ${trackMeta(t)}
-              <button class="ib ${pin ? "yes" : ""}" data-pin="${i}" title="Platz behalten" ${rm ? "disabled" : ""}>📌</button>
-              <button class="ib ${src.confirmRm === t.uid ? "no wide" : ""}" data-rm="${i}" title="Aus der Playlist entfernen">${src.confirmRm === t.uid ? "Entfernen?" : "✕"}</button>
+              <button class="ib ${pin ? "yes" : ""}" data-pin="${i}" title="Keep position" ${rm ? "disabled" : ""}>📌</button>
+              <button class="ib ${src.confirmRm === t.uid ? "no wide" : ""}" data-rm="${i}" title="Remove from playlist">${src.confirmRm === t.uid ? "Remove?" : "✕"}</button>
             </div>`;
             const between = i < src.items.length - 1
-              ? `<div class="lnk"><button class="lb ${link ? "on" : ""}" data-link="${i}" title="Diese zwei Songs zusammen lassen">🔗 ${link ? "bleibt zusammen" : ""}</button><button class="lb" data-improve="${i}" title="Nur diesen Übergang neu berechnen (mehrmals = andere Variante)">✨ verbessern</button><span class="muted">${esc(stateTxt[t.customState || "auto"])}</span></div>`
+              ? `<div class="lnk"><button class="lb ${link ? "on" : ""}" data-link="${i}" title="Keep these two songs together">🔗 ${link ? "stay together" : ""}</button><button class="lb" data-improve="${i}" title="Recalculate only this transition (click again for another version)">✨ improve</button><span class="muted">${esc(stateTxt[t.customState || "auto"])}</span></div>`
               : "";
             return row + between;
           })
           .join("")}</div>
         <div class="ac">
-          <label for="pmx-addsearch">Song hinzufügen</label>
-          <input type="text" id="pmx-addsearch" placeholder="Song oder Künstler eingeben – Vorschläge erscheinen beim Tippen" autocomplete="off">
+          <label for="pmx-addsearch">Add a song</label>
+          <input type="text" id="pmx-addsearch" placeholder="Type a song or artist, suggestions appear as you type" autocomplete="off">
           <div class="drop" id="pmx-adddrop"></div>
-          <div class="hint">Der Song wird sofort an der Stelle mit den besten Übergängen eingefügt – der Rest der Playlist bleibt, wie er ist.</div>
+          <div class="hint">The song is added right away in the place with the best transitions. The rest of the playlist stays as it is.</div>
         </div>
         <div class="actions" style="justify-content:flex-start;align-items:center">
-          <select id="pmx-suggmode" aria-label="Art der Song-Vorschläge" style="width:auto">${Object.entries(SUGG_MODES).map(([v, l]) => `<option value="${v}" ${state.suggMode === v ? "selected" : ""}>${l}</option>`).join("")}</select>
-          <button class="btn sec" id="pmx-songsugg">${state.songSugg ? "Andere Vorschläge" : "Passende Songs vorschlagen"}</button>
+          <select id="pmx-suggmode" aria-label="Kind of song suggestions" style="width:auto">${Object.entries(SUGG_MODES).map(([v, l]) => `<option value="${v}" ${state.suggMode === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <button class="btn sec" id="pmx-songsugg">${state.songSugg ? "Other suggestions" : "Suggest matching songs"}</button>
         </div>
-        ${state.songSugg ? `<div class="list" style="max-height:30vh">${state.songSugg.map((c, i) => `<div class="trk"><button class="ib" data-play-sugg="${i}" aria-label="Anhören" title="Anhören">▶</button>${trackMeta(c.track)}<div class="side" style="max-width:30%">${[...c.reasons].slice(0, 1).map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div><button class="ib yes" data-addsugg="${i}" title="An der besten Stelle einfügen">+</button></div>`).join("") || `<div class="muted">Keine Vorschläge gefunden.</div>`}</div>` : ""}
+        ${state.songSugg ? `<div class="list" style="max-height:30vh">${state.songSugg.map((c, i) => `<div class="trk"><button class="ib" data-play-sugg="${i}" aria-label="Listen" title="Listen">▶</button>${trackMeta(c.track)}<div class="side" style="max-width:30%">${[...c.reasons].slice(0, 1).map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div><button class="ib yes" data-addsugg="${i}" title="Add in the best place">+</button></div>`).join("") || `<div class="muted">No suggestions found.</div>`}</div>` : ""}
         <div class="grid">
-          <div><label for="pmx-target">Ergebnis</label>
+          <div><label for="pmx-target">Result</label>
             <select id="pmx-target">
-              ${!lists || lists.some((l) => l.uri === src.uri) ? `<option value="keep" ${state.target === "keep" ? "selected" : ""}>Reihenfolge behalten – nur Übergänge verbessern</option>
-              <option value="inplace" ${state.target === "inplace" ? "selected" : ""}>Neu sortieren und mixen</option>` : ""}
-              <option value="copy" ${state.target === "copy" ? "selected" : ""}>Neu sortiert als neue Playlist</option>
+              ${!lists || lists.some((l) => l.uri === src.uri) ? `<option value="keep" ${state.target === "keep" ? "selected" : ""}>Keep the order, only improve transitions</option>
+              <option value="inplace" ${state.target === "inplace" ? "selected" : ""}>Reorder and mix</option>` : ""}
+              <option value="copy" ${state.target === "copy" ? "selected" : ""}>Reordered as a new playlist</option>
             </select></div>
-          <div><label for="pmx-energy">Energieverlauf</label>
+          <div><label for="pmx-energy">Energy curve</label>
             <select id="pmx-energy">
-              <option value="rise" ${state.energyMode === "rise" ? "selected" : ""}>Aufbauend (DJ-Set)</option>
-              <option value="steady" ${state.energyMode === "steady" ? "selected" : ""}>Gleichmäßig</option>
-              <option value="free" ${state.energyMode === "free" ? "selected" : ""}>Nur beste Übergänge</option>
+              <option value="rise" ${state.energyMode === "rise" ? "selected" : ""}>Building up (DJ set)</option>
+              <option value="steady" ${state.energyMode === "steady" ? "selected" : ""}>Even</option>
+              <option value="free" ${state.energyMode === "free" ? "selected" : ""}>Best transitions only</option>
             </select></div>
-          <div><label for="pmx-len">Übergangslänge</label>
+          <div><label for="pmx-len">Transition length</label>
             <select id="pmx-len">
-              ${[["short", "Eher kurz"], ["balanced", "Ausgewogen"], ["long", "Eher länger"], ["xlong", "Möglichst lang"]].map(([v, l]) => `<option value="${v}" ${state.lenPref === v ? "selected" : ""}>${l}</option>`).join("")}
+              ${[["short", "Rather short"], ["balanced", "Balanced"], ["long", "Rather long"], ["xlong", "As long as possible"]].map(([v, l]) => `<option value="${v}" ${state.lenPref === v ? "selected" : ""}>${l}</option>`).join("")}
             </select></div>
-          <div><label for="pmx-depth">Gründlichkeit</label>
+          <div><label for="pmx-depth">Thoroughness</label>
             <select id="pmx-depth">
-              ${[[5, "Schnell"], [20, "Gründlich"], [60, "Sehr gründlich"], [180, "Extrem gründlich (dauert)"]].map(([v, l]) => `<option value="${v}" ${state.depth === v ? "selected" : ""}>${l}</option>`).join("")}
+              ${[[5, "Fast"], [20, "Thorough"], [60, "Very thorough"], [180, "Extremely thorough (takes a while)"]].map(([v, l]) => `<option value="${v}" ${state.depth === v ? "selected" : ""}>${l}</option>`).join("")}
             </select></div>
             <div><label for="pmx-bpm">Tempo (BPM)</label>
-              <select id="pmx-bpm" title="Spotify mischt im Takt, wenn sich das Tempo um höchstens etwa 8 % unterscheidet">
-                ${[["fit", "Im Takt, wenn es passt"], ["strict", "Möglichst alles im Takt"]].map(([v, l]) => `<option value="${v}" ${state.bpmMode === v ? "selected" : ""}>${l}</option>`).join("")}
+              <select id="pmx-bpm" title="Spotify matches the beat if the tempos differ by no more than about 8%">
+                ${[["fit", "On beat when it fits"], ["strict", "On beat as often as possible"]].map(([v, l]) => `<option value="${v}" ${state.bpmMode === v ? "selected" : ""}>${l}</option>`).join("")}
               </select></div>
-          <div><label for="pmx-watch">Neue Songs der Künstler</label>
+          <div><label for="pmx-watch">New songs from the artists</label>
             <select id="pmx-watch">
-              <option value="off" ${!watch ? "selected" : ""}>Nicht beobachten</option>
-              <option value="ask" ${watch?.mode === "ask" ? "selected" : ""}>Vorschlagen (mit Bestätigung)</option>
-              <option value="auto" ${watch?.mode === "auto" ? "selected" : ""}>Automatisch hinzufügen</option>
+              <option value="off" ${!watch ? "selected" : ""}>Don't watch</option>
+              <option value="ask" ${watch?.mode === "ask" ? "selected" : ""}>Suggest (you confirm)</option>
+              <option value="auto" ${watch?.mode === "auto" ? "selected" : ""}>Add automatically</option>
             </select></div>
         </div>
         <div class="actions">
-          ${backup ? `<button class="btn sec" id="pmx-restore" title="Stand vom ${esc(new Date(backup.at).toLocaleString())}">Vorherigen Stand wiederherstellen</button>` : ""}
-          <button class="btn" id="pmx-remix" ${workingTracks().length >= 2 ? "" : "disabled"}>${state.target === "keep" ? "Übergänge verbessern" : "Neu sortieren & mixen"}</button>
+          ${backup ? `<button class="btn sec" id="pmx-restore" title="State from ${esc(new Date(backup.at).toLocaleString())}">Restore previous state</button>` : ""}
+          <button class="btn" id="pmx-remix" ${workingTracks().length >= 2 ? "" : "disabled"}>${state.target === "keep" ? "Improve transitions" : "Reorder & mix"}</button>
         </div>`;
     }
     const y = $(".list")?.scrollTop || 0;
@@ -2553,8 +2558,8 @@
       const uri = e.target.value;
       if (!uri) return;
       saveOpts();
-      setBusy("Lade Playlist und prüfe die vorhandenen Übergänge …");
-      try { await loadSource(uri); } catch (err) { console.error(err); notify("Playlist konnte nicht geladen werden.", true); }
+      setBusy("Loading the playlist and checking its transitions …");
+      try { await loadSource(uri); } catch (err) { console.error(err); notify("The playlist could not be loaded.", true); }
       setBusy("");
     });
     if (!src) return;
@@ -2566,15 +2571,15 @@
       const t = src.items[+b.dataset.rm];
       if (src.confirmRm !== t.uid) { src.confirmRm = t.uid; return render(); } // erst nachfragen
       src.confirmRm = null;
-      if (!state.ownLists?.some((l) => l.uri === src.uri)) return notify("Das ist nicht deine Playlist – hier kann nichts entfernt werden.", true);
-      setBusy(`Entferne „${t.name}“ und passe den Übergang an …`);
+      if (!state.ownLists?.some((l) => l.uri === src.uri)) return notify("This is not your playlist, so nothing can be removed here.", true);
+      setBusy(`Removing “${t.name}” and adjusting the transition …`);
       try {
         const keep = { keepPos: src.keepPos, keepLink: src.keepLink, improveN: src.improveN };
         await removeTrackSmart(src.uri, t);
         await loadSource(src.uri);
         Object.assign(state.src, keep);
-        notify(`„${t.name}“ entfernt.`);
-      } catch (e) { console.error(e); notify("Entfernen fehlgeschlagen: " + e.message, true); }
+        notify(`“${t.name}” removed.`);
+      } catch (e) { console.error(e); notify("Removing failed: " + e.message, true); }
       setBusy("");
     }));
     root.querySelectorAll("[data-improve]").forEach((b) => b.addEventListener("click", async () => {
@@ -2582,14 +2587,14 @@
       const i = +b.dataset.improve;
       src.improveN = src.improveN || {};
       const n = (src.improveN[i] = (src.improveN[i] || 0) + 1);
-      setBusy(`Verbessere den Übergang „${src.items[i].name}“ → „${src.items[i + 1].name}“ …`);
+      setBusy(`Improving the transition “${src.items[i].name}” → “${src.items[i + 1].name}” …`);
       try {
         const txt = await improveTransition(src.uri, src.items[i], src.items[i + 1], n - 1);
         const keep = { keepPos: src.keepPos, keepLink: src.keepLink, removed: src.removed, added: src.added, improveN: src.improveN };
         await loadSource(src.uri);
         Object.assign(state.src, keep);
-        notify("Übergang verbessert: " + txt);
-      } catch (e) { console.error(e); notify("Übergang konnte nicht verbessert werden: " + e.message, true); }
+        notify("Transition improved: " + txt);
+      } catch (e) { console.error(e); notify("The transition could not be improved: " + e.message, true); }
       setBusy("");
     }));
     root.querySelectorAll("[data-unadd]").forEach((b) => b.addEventListener("click", () => { saveOpts(); src.added.splice(+b.dataset.unadd, 1); render(); }));
@@ -2597,16 +2602,16 @@
     root.querySelectorAll("[data-play-sugg]").forEach((b) => b.addEventListener("click", () => playUri(state.songSugg[+b.dataset.playSugg].track.uri)));
     // Song sofort an der besten Stelle einfügen (nur die zwei betroffenen Übergänge werden neu gesetzt)
     const addTrack = async (t) => {
-      if (src.items.some((x) => x.uri === t.uri)) return notify("Der Song ist schon in der Playlist.");
-      if (!state.ownLists?.some((l) => l.uri === src.uri)) return notify("Das ist nicht deine Playlist – hier kann nichts eingefügt werden.", true);
-      setBusy(`Suche die beste Stelle für „${t.name}“ …`);
+      if (src.items.some((x) => x.uri === t.uri)) return notify("This song is already in the playlist.");
+      if (!state.ownLists?.some((l) => l.uri === src.uri)) return notify("This is not your playlist, so nothing can be added here.", true);
+      setBusy(`Looking for the best place for “${t.name}” …`);
       try {
         const keep = { keepPos: src.keepPos, keepLink: src.keepLink, improveN: src.improveN };
         const pos = await insertTrack(src.uri, { ...t, uid: null });
         await loadSource(src.uri);
         Object.assign(state.src, keep, { lastAdded: t.uri });
-        notify(pos ? `„${t.name}“ an Position ${pos} eingefügt – mit passenden Übergängen.` : "Der Song ist schon in der Playlist.");
-      } catch (e) { console.error(e); notify("Einfügen fehlgeschlagen: " + e.message, true); }
+        notify(pos ? `“${t.name}” added at position ${pos} with matching transitions.` : "This song is already in the playlist.");
+      } catch (e) { console.error(e); notify("Adding failed: " + e.message, true); }
       setBusy("");
     };
     root.querySelectorAll("[data-addsugg]").forEach((b) => b.addEventListener("click", () => {
@@ -2619,7 +2624,7 @@
     $("#pmx-songsugg").addEventListener("click", async () => {
       saveOpts();
       state.suggMode = $("#pmx-suggmode").value;
-      setBusy(state.suggMode === "otherlang" ? "Suche ähnlich klingende Songs aus anderen Ländern …" : state.suggMode === "newartists" ? "Suche neue Künstler im gleichen Stil …" : "Suche passende Songs für diese Playlist …");
+      setBusy(state.suggMode === "otherlang" ? "Looking for similar songs from other countries …" : state.suggMode === "newartists" ? "Looking for new artists in the same style …" : "Looking for songs that match this playlist …");
       try {
         // bereits gezeigte Vorschläge nicht noch einmal anzeigen
         const before = (state.songSugg || []).map((c) => c.track.uri);
@@ -2628,42 +2633,42 @@
         let list = await suggestForPlaylistMode(workingTracks(), state.suggMode);
         list = list.filter((c) => !before.includes(c.track.uri));
         state.songSugg = list;
-      } catch (err) { console.error(err); notify("Keine Vorschläge möglich.", true); }
+      } catch (err) { console.error(err); notify("No suggestions possible.", true); }
       setBusy("");
     });
     $("#pmx-target").addEventListener("change", () => { saveOpts(); render(); });
     $("#pmx-watch").addEventListener("change", (e) => {
       setWatch(src.uri, src.name, e.target.value);
-      notify(e.target.value === "off" ? "Beobachtung beendet." : "Wird beobachtet – neue Songs der Künstler werden alle 6 Stunden geprüft.");
+      notify(e.target.value === "off" ? "Stopped watching." : "Now watching: new songs from the artists are checked every 6 hours.");
       if (e.target.value !== "off") setTimeout(() => safe(() => checkWatches()), 3000);
     });
     $("#pmx-restore")?.addEventListener("click", async () => {
-      setBusy("Stelle den vorherigen Stand wieder her …");
+      setBusy("Restoring the previous state …");
       try {
         await restoreOrder(src.uri, (m) => { state.busy = m; render(); });
         await loadSource(src.uri);
-        notify("Vorheriger Stand wiederhergestellt.");
-      } catch (err) { console.error(err); notify("Wiederherstellen fehlgeschlagen: " + err.message, true); }
+        notify("Previous state restored.");
+      } catch (err) { console.error(err); notify("Restoring failed: " + err.message, true); }
       setBusy("");
     });
     $("#pmx-remix").addEventListener("click", async () => {
       saveOpts();
       const tracks = workingTracks();
-      setBusy("Lade Audio-Merkmale …");
+      setBusy("Loading audio features …");
       try {
         let d = 0;
-        await pool(tracks, 6, async (t) => { await features(t); state.busy = `Lade Audio-Merkmale … ${++d}/${tracks.length}`; render(); });
-        await analyzeTracks(tracks, (k, n) => { state.busy = `Analysiere Beats, Gesang und Wellenformen … ${k}/${n}`; render(); });
+        await pool(tracks, 6, async (t) => { await features(t); state.busy = `Loading audio features … ${++d}/${tracks.length}`; render(); });
+        await analyzeTracks(tracks, (k, n) => { state.busy = `Analyzing beats, vocals and waveforms … ${k}/${n}`; render(); });
         state.missing = tracks.filter((t) => !t.ana?.ok).length;
         state.ordered = state.target === "keep"
           ? keepOrder(tracks)
           : await optimizeMix(tracks, state.depth, (m) => { state.busy = m; render(); }, sourceConstraints(tracks));
-        await planAll((k, n) => { state.busy = `Feinabstimmung der Übergänge … ${k}/${n}`; render(); });
+        await planAll((k, n) => { state.busy = `Fine-tuning the transitions … ${k}/${n}`; render(); });
         state.name = src.name + " (Mix)";
         state.step = "mix";
       } catch (err) {
         console.error(err);
-        notify("Fehler beim Mixen: " + err.message, true);
+        notify("Error while mixing: " + err.message, true);
       }
       setBusy("");
     });
@@ -2673,17 +2678,17 @@
     const pending = store("pending") || [];
     const watches = store("watches") || {};
     const wl = Object.entries(watches);
-    let html = modeTabs() + `<div class="note">Für beobachtete Playlists prüft die Erweiterung alle 6 Stunden (solange Spotify läuft), ob Künstler aus der Playlist
-      neue Songs veröffentlicht haben und ob diese vom Klang her zur Playlist passen. Passende Songs landen hier – oder direkt in der Playlist,
-      an der Stelle mit den besten Übergängen. Beobachten stellst du unter „Bestehende Playlist“ ein.</div>`;
+    let html = modeTabs() + `<div class="note">For watched playlists, the extension checks every 6 hours (while Spotify is running) whether artists from the playlist
+      have released new songs and whether those match the sound of the playlist. Matching songs appear here, or go straight into the playlist
+      in the place with the best transitions. You turn on watching under “Existing playlist”.</div>`;
     html += wl.length
-      ? `<div role="group" aria-labelledby="pmx-watched-label"><label id="pmx-watched-label">Beobachtet</label>${wl.map(([uri, w]) => `<div class="trk"><div class="meta"><div>${esc(w.name)}</div><div class="muted">${w.mode === "auto" ? "automatisch hinzufügen" : "mit Bestätigung"} · zuletzt geprüft: ${w.lastCheck ? new Date(w.lastCheck).toLocaleString() : "noch nie"}</div></div><button class="ib no" data-unwatch="${esc(uri)}" title="Nicht mehr beobachten">✕</button></div>`).join("")}</div>`
-      : `<div class="muted">Noch keine Playlist wird beobachtet.</div>`;
-    html += `<div role="group" aria-labelledby="pmx-pending-label"><label id="pmx-pending-label">Gefundene Songs (${pending.length})</label><div class="list">${pending
-      .map((p, i) => `<div class="trk"><button class="ib" data-pplay="${i}" aria-label="Anhören" title="Anhören">▶</button>${trackMeta(p.track)}<div class="side">für „${esc(p.plName)}“</div>
-        <button class="ib yes" data-paccept="${i}" title="Hinzufügen">✓</button><button class="ib no" data-preject="${i}" title="Ablehnen">✕</button></div>`)
-      .join("") || `<div class="muted">Nichts Neues.</div>`}</div></div>
-      <div class="actions"><button class="btn sec" id="pmx-checknow" ${wl.length ? "" : "disabled"}>Jetzt prüfen</button></div>`;
+      ? `<div role="group" aria-labelledby="pmx-watched-label"><label id="pmx-watched-label">Watched</label>${wl.map(([uri, w]) => `<div class="trk"><div class="meta"><div>${esc(w.name)}</div><div class="muted">${w.mode === "auto" ? "add automatically" : "you confirm"} · last checked: ${w.lastCheck ? new Date(w.lastCheck).toLocaleString() : "never"}</div></div><button class="ib no" data-unwatch="${esc(uri)}" title="Stop watching">✕</button></div>`).join("")}</div>`
+      : `<div class="muted">No playlist is being watched yet.</div>`;
+    html += `<div role="group" aria-labelledby="pmx-pending-label"><label id="pmx-pending-label">Songs found (${pending.length})</label><div class="list">${pending
+      .map((p, i) => `<div class="trk"><button class="ib" data-pplay="${i}" aria-label="Listen" title="Listen">▶</button>${trackMeta(p.track)}<div class="side">for “${esc(p.plName)}”</div>
+        <button class="ib yes" data-paccept="${i}" title="Add">✓</button><button class="ib no" data-preject="${i}" title="Reject">✕</button></div>`)
+      .join("") || `<div class="muted">Nothing new.</div>`}</div></div>
+      <div class="actions"><button class="btn sec" id="pmx-checknow" ${wl.length ? "" : "disabled"}>Check now</button></div>`;
     root.innerHTML = html;
     bindModeTabs();
     const drop = (i) => { const pd = store("pending") || []; const [x] = pd.splice(i, 1); store("pending", pd); updateBadge(); return x; };
@@ -2691,21 +2696,21 @@
     root.querySelectorAll("[data-preject]").forEach((b) => b.addEventListener("click", () => { drop(+b.dataset.preject); render(); }));
     root.querySelectorAll("[data-paccept]").forEach((b) => b.addEventListener("click", async () => {
       const p = pending[+b.dataset.paccept];
-      setBusy(`Füge „${p.track.name}“ an der besten Stelle ein …`);
+      setBusy(`Adding “${p.track.name}” in the best place …`);
       try {
         const ok = await insertTrack(p.pl, p.track);
         drop(+b.dataset.paccept);
-        notify(ok ? `„${p.track.name}“ zu „${p.plName}“ hinzugefügt.` : "Der Song ist schon in der Playlist.");
-      } catch (err) { console.error(err); notify("Hinzufügen fehlgeschlagen: " + err.message, true); }
+        notify(ok ? `“${p.track.name}” added to “${p.plName}”.` : "This song is already in the playlist.");
+      } catch (err) { console.error(err); notify("Adding failed: " + err.message, true); }
       setBusy("");
     }));
     root.querySelectorAll("[data-unwatch]").forEach((b) => b.addEventListener("click", () => { setWatch(b.dataset.unwatch, "", "off"); render(); }));
     $("#pmx-checknow")?.addEventListener("click", async () => {
-      setBusy("Prüfe neue Veröffentlichungen …");
+      setBusy("Checking new releases …");
       try {
         const n = await checkWatches((m) => { state.busy = m; render(); });
-        notify(n ? `${n} neue passende Songs gefunden.` : "Keine neuen passenden Songs gefunden.");
-      } catch (err) { console.error(err); notify("Prüfen fehlgeschlagen: " + err.message, true); }
+        notify(n ? `${n} new matching songs found.` : "No new matching songs found.");
+      } catch (err) { console.error(err); notify("Checking failed: " + err.message, true); }
       setBusy("");
     });
   }
@@ -3015,9 +3020,9 @@
 
   function learnSummary() {
     const s = profile.samples;
-    if (!s.length) return "Noch nichts gelernt – die Übergänge folgen DJ-Regeln.";
+    if (!s.length) return "Nothing learned yet. The transitions follow DJ rules.";
     const own = s.filter((x) => x.own).length;
-    return `${s.length} echte Übergänge gelernt (${own} aus deinen Playlists, ${s.length - own} aus anderen Mixen).`;
+    return `${s.length} real transitions learned (${own} from your playlists, ${s.length - own} from other mixes).`;
   }
 
   function renderSetup() {
@@ -3025,67 +3030,67 @@
     if (state.mode === "pending") return renderPending();
     root.innerHTML = modeTabs() + `
       <div>
-        <label for="pmx-theme">Thema</label>
-        <input type="text" id="pmx-theme" placeholder="z. B. Herbst, Sommerabend am See, Deep House" value="${esc(state.theme)}">
-        <div class="hint">Damit werden passende Playlists und Songs gesucht.</div>
+        <label for="pmx-theme">Theme</label>
+        <input type="text" id="pmx-theme" placeholder="e.g. autumn, summer evening by the lake, deep house" value="${esc(state.theme)}">
+        <div class="hint">Used to search for matching playlists and songs.</div>
       </div>
       <div class="ac">
-        <label for="pmx-search">Künstler oder Songs als Vorlage (optional)</label>
-        <input type="text" id="pmx-search" placeholder="Namen tippen – Vorschläge erscheinen automatisch" autocomplete="off">
+        <label for="pmx-search">Artists or songs as examples (optional)</label>
+        <input type="text" id="pmx-search" placeholder="Type a name, suggestions appear automatically" autocomplete="off">
         <div class="drop" id="pmx-drop"></div>
         <div class="chips" id="pmx-chips"></div>
       </div>
       <div class="note">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between">
-          <b>Künstler-Vorschläge</b>
+          <b>Artist suggestions</b>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <select id="pmx-afilter" aria-label="Künstler-Vorschläge filtern" style="width:auto">
-              ${[["all", "Alle passenden"], ["new", "Nur neue Künstler"], ["taste", "Aus meinem Geschmack"]].map(([v, l]) => `<option value="${v}" ${state.artistFilter === v ? "selected" : ""}>${l}</option>`).join("")}
+            <select id="pmx-afilter" aria-label="Filter artist suggestions" style="width:auto">
+              ${[["all", "All that match"], ["new", "New artists only"], ["taste", "From my taste"]].map(([v, l]) => `<option value="${v}" ${state.artistFilter === v ? "selected" : ""}>${l}</option>`).join("")}
             </select>
-            <button class="btn sec" id="pmx-asugg">Vorschlagen</button>
+            <button class="btn sec" id="pmx-asugg">Suggest</button>
           </div>
         </div>
         <div class="chips" id="pmx-asl"></div>
       </div>
       <div class="grid">
-        <div><label for="pmx-name">Name der Playlist</label><input type="text" id="pmx-name" placeholder="z. B. Herbst Mix" value="${esc(state.name)}"></div>
-        <div><label for="pmx-count">Anzahl Songs</label><input type="number" id="pmx-count" min="5" max="100" value="${state.count}"></div>
-        <div><label for="pmx-maxart">Max. pro Künstler</label>
-          <select id="pmx-maxart" title="Wie viele Songs desselben Künstlers höchstens vorkommen">
-            ${[[1, "1"], [2, "2"], [3, "3"], [5, "5"], [8, "8"], [99, "egal"]].map(([v, l]) => `<option value="${v}" ${state.maxPerArtist === v ? "selected" : ""}>${l}</option>`).join("")}
+        <div><label for="pmx-name">Playlist name</label><input type="text" id="pmx-name" placeholder="e.g. Autumn Mix" value="${esc(state.name)}"></div>
+        <div><label for="pmx-count">Number of songs</label><input type="number" id="pmx-count" min="5" max="100" value="${state.count}"></div>
+        <div><label for="pmx-maxart">Max. per artist</label>
+          <select id="pmx-maxart" title="How many songs by the same artist may appear at most">
+            ${[[1, "1"], [2, "2"], [3, "3"], [5, "5"], [8, "8"], [99, "any"]].map(([v, l]) => `<option value="${v}" ${state.maxPerArtist === v ? "selected" : ""}>${l}</option>`).join("")}
           </select></div>
-        <div><label for="pmx-energy">Energieverlauf</label>
+        <div><label for="pmx-energy">Energy curve</label>
           <select id="pmx-energy">
-            <option value="rise" ${state.energyMode === "rise" ? "selected" : ""}>Aufbauend (DJ-Set)</option>
-            <option value="steady" ${state.energyMode === "steady" ? "selected" : ""}>Gleichmäßig</option>
-            <option value="free" ${state.energyMode === "free" ? "selected" : ""}>Nur beste Übergänge</option>
+            <option value="rise" ${state.energyMode === "rise" ? "selected" : ""}>Building up (DJ set)</option>
+            <option value="steady" ${state.energyMode === "steady" ? "selected" : ""}>Even</option>
+            <option value="free" ${state.energyMode === "free" ? "selected" : ""}>Best transitions only</option>
           </select></div>
-        <div><label for="pmx-len">Übergangslänge</label>
+        <div><label for="pmx-len">Transition length</label>
           <select id="pmx-len">
-            ${[["short", "Eher kurz"], ["balanced", "Ausgewogen"], ["long", "Eher länger"], ["xlong", "Möglichst lang"]].map(([v, l]) => `<option value="${v}" ${state.lenPref === v ? "selected" : ""}>${l}</option>`).join("")}
+            ${[["short", "Rather short"], ["balanced", "Balanced"], ["long", "Rather long"], ["xlong", "As long as possible"]].map(([v, l]) => `<option value="${v}" ${state.lenPref === v ? "selected" : ""}>${l}</option>`).join("")}
           </select></div>
-        <div><label for="pmx-depth">Gründlichkeit</label>
+        <div><label for="pmx-depth">Thoroughness</label>
           <select id="pmx-depth">
-            ${[[5, "Schnell"], [20, "Gründlich"], [60, "Sehr gründlich"], [180, "Extrem gründlich (dauert)"]].map(([v, l]) => `<option value="${v}" ${state.depth === v ? "selected" : ""}>${l}</option>`).join("")}
+            ${[[5, "Fast"], [20, "Thorough"], [60, "Very thorough"], [180, "Extremely thorough (takes a while)"]].map(([v, l]) => `<option value="${v}" ${state.depth === v ? "selected" : ""}>${l}</option>`).join("")}
           </select></div>
           <div><label for="pmx-bpm">Tempo (BPM)</label>
-            <select id="pmx-bpm" title="Spotify mischt im Takt, wenn sich das Tempo um höchstens etwa 8 % unterscheidet">
-              ${[["fit", "Im Takt, wenn es passt"], ["strict", "Möglichst alles im Takt"]].map(([v, l]) => `<option value="${v}" ${state.bpmMode === v ? "selected" : ""}>${l}</option>`).join("")}
+            <select id="pmx-bpm" title="Spotify matches the beat if the tempos differ by no more than about 8%">
+              ${[["fit", "On beat when it fits"], ["strict", "On beat as often as possible"]].map(([v, l]) => `<option value="${v}" ${state.bpmMode === v ? "selected" : ""}>${l}</option>`).join("")}
             </select></div>
       </div>
       <div>
-        <label for="pmx-ratio">Mischung: <span id="pmx-mixlbl"></span></label>
+        <label for="pmx-ratio">Blend: <span id="pmx-mixlbl"></span></label>
         <input type="range" id="pmx-ratio" min="0" max="100" step="10" value="${state.themeMix}" style="width:100%">
-        <div class="hint">Links: Songs passend zu deinen Künstlern · Rechts: typische Songs zum Thema</div>
+        <div class="hint">Left: songs that match your artists · Right: typical songs for the theme</div>
       </div>
       <div class="note learn">
-        <div><b>Dein Mix-Stil</b><br><span class="muted">${esc(learnSummary())}</span></div>
+        <div><b>Your mix style</b><br><span class="muted">${esc(learnSummary())}</span></div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <label class="chk" for="pmx-public"><input type="checkbox" id="pmx-public"> auch öffentliche Mixe</label>
-          <button class="btn sec" id="pmx-learn">Aus Mixen lernen</button>
+          <label class="chk" for="pmx-public"><input type="checkbox" id="pmx-public"> public mixes too</label>
+          <button class="btn sec" id="pmx-learn">Learn from mixes</button>
         </div>
       </div>
-      <div class="actions"><button class="btn" id="pmx-go">Vorschläge suchen</button></div>`;
+      <div class="actions"><button class="btn" id="pmx-go">Find suggestions</button></div>`;
 
     bindModeTabs();
     const saveFields = () => {
@@ -3101,7 +3106,7 @@
     };
     const mixLbl = () => {
       const v = +$("#pmx-ratio").value;
-      $("#pmx-mixlbl").textContent = `${100 - v} % Künstler-Richtung · ${v} % typisch „${$("#pmx-theme").value.trim() || "Thema"}“`;
+      $("#pmx-mixlbl").textContent = `${100 - v}% artist style · ${v}% typical of “${$("#pmx-theme").value.trim() || "theme"}”`;
     };
     mixLbl();
     $("#pmx-ratio").addEventListener("input", mixLbl);
@@ -3109,7 +3114,7 @@
 
     const renderChips = () => {
       $("#pmx-chips").innerHTML = state.seeds
-        .map((s, i) => `<span class="chip">${s.image ? `<img src="${esc(s.image)}">` : s.type === "artist" ? "🎤" : "🎵"}<span>${esc(s.name)}</span>${s.type === "artist" ? `<select class="want" data-want="${i}" title="Wie viele Songs von diesem Künstler">${[null, 3, 5, 8, 12, 20, ...(s.want && ![3, 5, 8, 12, 20].includes(s.want) ? [s.want] : [])].map((v) => `<option value="${v || ""}" ${(s.want || null) === v ? "selected" : ""}>${v ? v + " Songs" : "normal"}</option>`).join("")}</select>` : ""}<button data-rm="${i}" title="Entfernen">✕</button></span>`)
+        .map((s, i) => `<span class="chip">${s.image ? `<img src="${esc(s.image)}">` : s.type === "artist" ? "🎤" : "🎵"}<span>${esc(s.name)}</span>${s.type === "artist" ? `<select class="want" data-want="${i}" title="How many songs by this artist">${[null, 3, 5, 8, 12, 20, ...(s.want && ![3, 5, 8, 12, 20].includes(s.want) ? [s.want] : [])].map((v) => `<option value="${v || ""}" ${(s.want || null) === v ? "selected" : ""}>${v ? v + " Songs" : "normal"}</option>`).join("")}</select>` : ""}<button data-rm="${i}" title="Remove">✕</button></span>`)
         .join("");
       root.querySelectorAll("[data-want]").forEach((sel) => sel.addEventListener("change", () => setTimeout(() => { state.seeds[+sel.dataset.want].want = sel.value ? +sel.value : null; renderChips(); }, 0)));
       root.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => setTimeout(() => { state.seeds.splice(+b.dataset.rm, 1); renderChips(); }, 0)));
@@ -3121,12 +3126,12 @@
       const box = $("#pmx-asl");
       if (!box) return;
       const list = state.artistSugg;
-      box.innerHTML = !list ? `<span class="muted">Passend zu Thema und Vorlagen – auch Künstler, die du noch nicht kennst.</span>`
-        : !list.length ? `<span class="muted">Keine Vorschläge gefunden – gib ein Thema oder Künstler ein.</span>`
-        : list.map((c, i) => `<button class="chip achip" data-as="${i}" title="${esc([...c.why].join(" · "))}">${c.image ? `<img src="${esc(c.image)}">` : "🎤"}<span>${esc(c.name)}</span><span class="tag">${c.isKnown ? "kennst du" : "neu"}</span></button>`).join("");
+      box.innerHTML = !list ? `<span class="muted">Based on your theme and examples, including artists you don't know yet.</span>`
+        : !list.length ? `<span class="muted">No suggestions found. Enter a theme or artist.</span>`
+        : list.map((c, i) => `<button class="chip achip" data-as="${i}" title="${esc([...c.why].join(" · "))}">${c.image ? `<img src="${esc(c.image)}">` : "🎤"}<span>${esc(c.name)}</span><span class="tag">${c.isKnown ? "you know them" : "new"}</span></button>`).join("");
       box.querySelectorAll("[data-as]").forEach((b) => b.addEventListener("click", () => setTimeout(() => {
         const [c] = state.artistSugg.splice(+b.dataset.as, 1);
-        if (!state.seeds.some((x) => x.uri === c.uri)) state.seeds.push({ type: "artist", uri: c.uri, id: idOf(c.uri), name: c.name, sub: "Künstler", image: c.image });
+        if (!state.seeds.some((x) => x.uri === c.uri)) state.seeds.push({ type: "artist", uri: c.uri, id: idOf(c.uri), name: c.name, sub: "Artist", image: c.image });
         renderChips();
         renderArtistSugg();
       }, 0)));
@@ -3137,10 +3142,10 @@
       state.artistFilter = $("#pmx-afilter").value;
       const btn = $("#pmx-asugg");
       btn.disabled = true;
-      btn.textContent = "Suche …";
-      try { state.artistSugg = await suggestArtists(state.artistFilter); } catch (e) { console.error(e); notify("Keine Vorschläge möglich.", true); }
+      btn.textContent = "Searching …";
+      try { state.artistSugg = await suggestArtists(state.artistFilter); } catch (e) { console.error(e); notify("No suggestions possible.", true); }
       btn.disabled = false;
-      btn.textContent = "Vorschlagen";
+      btn.textContent = "Suggest";
       renderArtistSugg();
     });
 
@@ -3156,7 +3161,7 @@
           <div class="meta"><div>${esc(r.name)}</div><div class="muted">${esc(r.sub)}</div></div></div>`;
       };
       drop.innerHTML = results.length
-        ? (artists.length ? `<h4>Künstler</h4>${artists.map(row).join("")}` : "") + (tracks.length ? `<h4>Songs</h4>${tracks.map(row).join("")}` : "")
+        ? (artists.length ? `<h4>Artists</h4>${artists.map(row).join("")}` : "") + (tracks.length ? `<h4>Songs</h4>${tracks.map(row).join("")}` : "")
         : "";
       syncList(sel);
     };
@@ -3198,41 +3203,41 @@
     $("#pmx-learn").addEventListener("click", async () => {
       saveFields();
       const pub = $("#pmx-public").checked;
-      setBusy("Suche gemixte Playlists …");
+      setBusy("Looking for mixed playlists …");
       try {
         const prev = profile;
         const pr = await learn(pub, (m) => { state.busy = m; render(); });
         if (pr === prev && prev.samples.length) {
-          notify(`Keine Übergänge gefunden – gespeichertes Profil (${prev.samples.length}) wurde behalten.`);
+          notify(`No transitions found. The saved profile (${prev.samples.length}) was kept.`);
         } else {
-          notify(pr.samples.length ? `${pr.samples.length} Übergänge gelernt.` : "Keine eigenen Mix-Übergänge gefunden.");
+          notify(pr.samples.length ? `${pr.samples.length} transitions learned.` : "None of your own mix transitions were found.");
         }
       } catch (e) {
         console.error(e);
-        notify("Lernen fehlgeschlagen: " + e.message, true);
+        notify("Learning failed: " + e.message, true);
       }
       setBusy("");
     });
 
     $("#pmx-go").addEventListener("click", async () => {
       saveFields();
-      if (!state.theme.trim() && !state.seeds.length) return notify("Bitte ein Thema oder mindestens einen Künstler/Song angeben.", true);
-      setBusy("Suche passende Songs …");
+      if (!state.theme.trim() && !state.seeds.length) return notify("Please enter a theme or at least one artist or song.", true);
+      setBusy("Looking for matching songs …");
       try {
         state.rejected = new Set();
         const sorted = await collectCandidates();
         const seedTracks = state.seeds
           .filter((s) => s.type === "track")
-          .map((s) => ({ track: seedTrackToTrack(s), score: 99, reasons: new Set(["Deine Vorlage"]), accepted: true }));
+          .map((s) => ({ track: seedTrackToTrack(s), score: 99, reasons: new Set(["Your example"]), accepted: true }));
         const { picked, rest, short } = pickDiverse(sorted, Math.max(0, state.count - seedTracks.length), seedTracks, state.maxPerArtist, artistWishes());
-        if (short.length) notify("Weniger Songs gefunden als gewünscht: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} von ${x.want})`).join(", "));
+        if (short.length) notify("Fewer songs found than requested: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} von ${x.want})`).join(", "));
         state.candidates = [...seedTracks, ...picked.map((c) => ({ ...c, accepted: true }))];
         state.pool = rest;
-        if (!picked.length) notify("Keine Vorschläge gefunden – versuch ein anderes Thema.", true);
+        if (!picked.length) notify("No suggestions found. Try another theme.", true);
         else state.step = "review";
       } catch (e) {
         console.error(e);
-        notify("Fehler beim Suchen: " + e.message, true);
+        notify("Error while searching: " + e.message, true);
       }
       setBusy("");
     });
@@ -3242,20 +3247,20 @@
     const acc = state.candidates.filter((c) => c.accepted).length;
     const y = $(".list")?.scrollTop || 0;
     root.innerHTML = `
-      <div class="note">▶ reinhören · ✓ behalten · ✕ rauswerfen. Mit „Abgelehnte ersetzen“ kommen neue Vorschläge.</div>
+      <div class="note">▶ listen · ✓ keep · ✕ reject. “Replace rejected” brings new suggestions.</div>
       <div class="list">${state.candidates
         .map((c, i) => `<div class="trk ${c.accepted ? "" : "off"}">
-            <button class="ib" data-play="${i}" title="Anhören">▶</button>
+            <button class="ib" data-play="${i}" title="Listen">▶</button>
             ${trackMeta(c.track)}
             <div class="side" style="max-width:34%">${[...c.reasons].slice(0, 2).map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div>
-            <button class="ib ${c.accepted ? "yes" : ""}" data-yes="${i}" title="Behalten">✓</button>
-            <button class="ib ${c.accepted ? "" : "no"}" data-no="${i}" title="Ablehnen">✕</button>
+            <button class="ib ${c.accepted ? "yes" : ""}" data-yes="${i}" title="Keep">✓</button>
+            <button class="ib ${c.accepted ? "" : "no"}" data-no="${i}" title="Reject">✕</button>
           </div>`)
         .join("")}</div>
       <div class="actions">
-        <button class="btn sec" id="pmx-back">Zurück</button>
-        <button class="btn sec" id="pmx-more" ${state.pool.length ? "" : "disabled"}>Abgelehnte ersetzen</button>
-        <button class="btn" id="pmx-mix" ${acc >= 2 ? "" : "disabled"}>Weiter zum Mix (${acc})</button>
+        <button class="btn sec" id="pmx-back">Back</button>
+        <button class="btn sec" id="pmx-more" ${state.pool.length ? "" : "disabled"}>Replace rejected</button>
+        <button class="btn" id="pmx-mix" ${acc >= 2 ? "" : "disabled"}>Continue to the mix (${acc})</button>
       </div>`;
 
     $(".list").scrollTop = y;
@@ -3271,24 +3276,24 @@
       const { picked, rest } = pickDiverse(state.pool.filter((c) => !state.rejected.has(c.track.uri)), rejected.length, kept, state.maxPerArtist, artistWishes());
       state.candidates = [...kept, ...picked.map((c) => ({ ...c, accepted: true }))];
       state.pool = rest;
-      if (!picked.length) notify("Keine weiteren Vorschläge – ergänze Thema oder Vorlagen.");
+      if (!picked.length) notify("No more suggestions. Add a theme or examples.");
       render();
     });
     $("#pmx-mix").addEventListener("click", async () => {
       const tracks = state.candidates.filter((c) => c.accepted).map((c) => c.track);
-      setBusy("Lade Audio-Merkmale …");
+      setBusy("Loading audio features …");
       try {
         let d = 0;
-        await pool(tracks, 6, async (t) => { await features(t); state.busy = `Lade Audio-Merkmale … ${++d}/${tracks.length}`; render(); });
-        await analyzeTracks(tracks, (k, n) => { state.busy = `Analysiere Beats, Gesang und Wellenformen … ${k}/${n}`; render(); });
+        await pool(tracks, 6, async (t) => { await features(t); state.busy = `Loading audio features … ${++d}/${tracks.length}`; render(); });
+        await analyzeTracks(tracks, (k, n) => { state.busy = `Analyzing beats, vocals and waveforms … ${k}/${n}`; render(); });
         const missing = tracks.filter((t) => !t.ana?.ok).length;
         state.ordered = await optimizeMix(tracks, state.depth, (m) => { state.busy = m; render(); });
-        await planAll((k, n) => { state.busy = `Feinabstimmung der Übergänge … ${k}/${n}`; render(); });
+        await planAll((k, n) => { state.busy = `Fine-tuning the transitions … ${k}/${n}`; render(); });
         state.missing = missing;
         state.step = "mix";
       } catch (e) {
         console.error(e);
-        notify("Fehler bei der Analyse: " + e.message, true);
+        notify("Error during the analysis: " + e.message, true);
       }
       setBusy("");
     });
@@ -3298,29 +3303,29 @@
 
   function transitionInfo(p, a, b) {
     if (p.kept)
-      return `<div>🔗 <b>Übergang bleibt wie bisher</b>${p.orig ? ` · eigener Übergang (${esc(presetName(p.orig.preset?.id))}, ${(p.orig.overlap?.durationMs / 1000 || 0).toFixed(1)} s)` : " · Spotify-Standard"}</div>`;
+      return `<div>🔗 <b>Transition stays as it is</b>${p.orig ? ` · your own transition (${esc(presetName(p.orig.preset?.id))}, ${(p.orig.overlap?.durationMs / 1000 || 0).toFixed(1)} s)` : " · Spotify default"}</div>`;
     const c = p.cand;
     const tr = compose(p);
-    if (!tr) return `<div class="muted">Spotify kann diese zwei Songs nicht mixen – hier gibt es keinen Übergang.</div>`;
+    if (!tr) return `<div class="muted">Spotify can't mix these two songs, so there is no transition here.</div>`;
     const o = tr.overlap;
     const notes = [];
     if (c) {
-      notes.push(c.both < 0.5 && c.vo < 0.15 ? "✓ kein Gesang übereinander" : c.both < 2 ? `Gesang überlagert kaum (${c.both.toFixed(1)} s)` : `⚠ Gesang überlagert ${c.both.toFixed(1)} s`);
-      if (c.cutA > 0.4) notes.push("⚠ Satz im alten Song wird abgeschnitten");
-      if (c.midSentenceB > 0.4) notes.push("⚠ neuer Song setzt im Satz ein");
-      if (c.crowd > 0.5) notes.push("✓ an Punkten, die echte Nutzer für diese Songs wählen");
-      if (c.bass > 0.45) notes.push("Bässe überlagern sich – Vorlage mit Bass-Wechsel");
+      notes.push(c.both < 0.5 && c.vo < 0.15 ? "✓ no overlapping vocals" : c.both < 2 ? `Vocals barely overlap (${c.both.toFixed(1)} s)` : `⚠ Vocals overlap for ${c.both.toFixed(1)} s`);
+      if (c.cutA > 0.4) notes.push("⚠ A line in the old song gets cut off");
+      if (c.midSentenceB > 0.4) notes.push("⚠ The new song starts in the middle of a line");
+      if (c.crowd > 0.5) notes.push("✓ at points real listeners choose for these songs");
+      if (c.bass > 0.45) notes.push("The basses overlap, so a preset with a bass swap is used");
       if (p.special) notes.unshift(p.special);
-      if (p.vol) notes.push(`♪ Lautstärke folgt dem Gesang (${p.vol.count}×): wer allein singt, wird kurz lauter`);
+      if (p.vol) notes.push(`♪ Volume follows the vocals (${p.vol.count}×): whoever sings alone gets a little louder for a moment`);
       if (LOOP_DEF[p.loopStyle]?.note) notes.push(LOOP_DEF[p.loopStyle].note);
-      else if (LOOP_DEF[p.loopStyle]) notes.push("Loop: ein Stück des alten Songs läuft weiter");
-      if (c.dropHit && p.presetId !== 13) notes.push("✓ neuer Song setzt im Drop ein");
-      if (p.loopStyle === 5) notes.push("Loop-Rolle baut Spannung vor dem Einsatz auf");
-      if (p.fxId) notes.push(`${FX[p.fxId] || "Effekt"} am Ende des alten Songs`);
-    } else notes.push("Keine Analyse-Daten – Spotifys Standardpunkte");
+      else if (LOOP_DEF[p.loopStyle]) notes.push("Loop: a piece of the old song keeps playing");
+      if (c.dropHit && p.presetId !== 13) notes.push("✓ The new song comes in on the drop");
+      if (p.loopStyle === 5) notes.push("The loop roll builds tension before the new song comes in");
+      if (p.fxId) notes.push(`${FX[p.fxId] || "Effect"} at the end of the old song`);
+    } else notes.push("No analysis data, so Spotify's default points are used");
     const fa = a.ana, fb = b.ana;
     const keyTxt = fa?.cam && fb?.cam ? `${fa.cam.label} → ${fb.cam.label}` : "";
-    const bpmTxt = fa?.bpm && fb?.bpm ? `${Math.round(fa.bpm)} → ${Math.round(fb.bpm)} BPM${p.beat ? "" : " · ohne Beatmatch"}` : "";
+    const bpmTxt = fa?.bpm && fb?.bpm ? `${Math.round(fa.bpm)} → ${Math.round(fb.bpm)} BPM${p.beat ? "" : " · without beatmatching"}` : "";
     const ids = Object.keys(PRESETS).map(Number);
     if (!ids.includes(p.presetId)) ids.push(p.presetId);
     const lenOpts = p.beat ? [4, 8, 16, 32] : [2, 3, 4, 6, 8];
@@ -3328,18 +3333,18 @@
     const ancSel = (side, S, cur, auto) => {
       const L = anchorOptions(S, side, p.beat);
       if (cur && !L.some((x) => x.t === cur.t && x.end === cur.end)) L.push({ label: fmtTime(cur.t), ...cur });
-      return L.length ? `<select data-anc="${side}" title="${side === "out" ? "Festpunkt im alten Lied: Hier steigt der Übergang aus" : "Festpunkt im neuen Lied: Hier steigt der Übergang ein"}"><option value="">${auto}</option>${L.map((x) => `<option value="${x.t}|${x.end}" ${cur && x.t === cur.t && x.end === cur.end ? "selected" : ""}>${esc((side === "out" ? "Aus: " : "Ein: ") + x.label)}</option>`).join("")}</select>` : "";
+      return L.length ? `<select data-anc="${side}" title="${side === "out" ? "Anchor in the old song: the transition leaves here" : "Anchor in the new song: the transition enters here"}"><option value="">${auto}</option>${L.map((x) => `<option value="${x.t}|${x.end}" ${cur && x.t === cur.t && x.end === cur.end ? "selected" : ""}>${esc((side === "out" ? "Out: " : "In: ") + x.label)}</option>`).join("")}</select>` : "";
     };
     return `<div class="ctl">
         <select data-preset="${esc(String(ids.indexOf(p.presetId)))}" data-i>${ids.map((id) => `<option value="${id}" ${id === p.presetId ? "selected" : ""}>${esc(presetName(id))}</option>`).join("")}</select>
-        <select data-len>${lenOpts.map((v) => `<option value="${v}" ${v === curLen ? "selected" : ""}>${v} ${p.beat ? "Takte" : "Sek."}</option>`).join("")}</select>
+        <select data-len>${lenOpts.map((v) => `<option value="${v}" ${v === curLen ? "selected" : ""}>${v} ${p.beat ? "bars" : "sec"}</option>`).join("")}</select>
         <select data-fx>${Object.entries(FX).map(([v, l]) => `<option value="${v}" ${+v === p.fxId ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
         ${p.beat ? `<select data-loop>${Object.entries(LOOPS).map(([v, l]) => `<option value="${v}" ${+v === p.loopStyle ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}
-        ${c ? ancSel("out", fa, p.ancA, "Ausstieg: frei") + ancSel("in", fb, p.ancB, "Einstieg: frei") : ""}
-        ${p.learned ? `<span class="tag">gelernt</span>` : ""}${p.ancAuto ? `<span class="tag">Festpunkt automatisch</span>` : p.userPreset || p.userFx || p.ancA || p.ancB ? `<span class="tag">von dir</span>` : ""}
-        <span class="muted">Qualität ${p.quality}/100</span>
+        ${c ? ancSel("out", fa, p.ancA, "Exit: free") + ancSel("in", fb, p.ancB, "Entry: free") : ""}
+        ${p.learned ? `<span class="tag">learned</span>` : ""}${p.ancAuto ? `<span class="tag">automatic anchor</span>` : p.userPreset || p.userFx || p.ancA || p.ancB ? `<span class="tag">by you</span>` : ""}
+        <span class="muted">Quality ${p.quality}/100</span>
       </div>
-      <div>Ab <b>${fmtTime(o.startAMs / 1000)}</b> im alten Song · ${(o.durationMs / 1000).toFixed(1)} s · neuer Song ab <b>${fmtTime(o.startBMs / 1000)}</b>${keyTxt ? " · " + esc(keyTxt) : ""}${bpmTxt ? " · " + esc(bpmTxt) : ""}</div>
+      <div>From <b>${fmtTime(o.startAMs / 1000)}</b> in the old song · ${(o.durationMs / 1000).toFixed(1)} s · new song from <b>${fmtTime(o.startBMs / 1000)}</b>${keyTxt ? " · " + esc(keyTxt) : ""}${bpmTxt ? " · " + esc(bpmTxt) : ""}</div>
       <div class="muted">${esc(notes.join(" · "))}</div>`;
   }
 
@@ -3348,30 +3353,30 @@
     const avg = scored.length ? Math.round(scored.reduce((s, p) => s + p.quality, 0) / scored.length) : 0;
     const clean = scored.filter((p) => p.cand && p.cand.both < 0.5 && p.cand.vo < 0.15).length;
     const inplace = state.mode === "existing" && state.src && state.target !== "copy";
-    let html = `<div class="note">Reihenfolge und Übergänge nach Gesang, Takt, Phrasen, Bass, Tonart und Energie optimiert ·
-      Ø Qualität <b>${avg}/100</b> · ${clean}/${scored.length} neue Übergänge ohne Gesang übereinander${scored.length < state.plan.length ? ` · ${state.plan.length - scored.length} behalten` : ""}.
-      ${state.missing ? `<br>⚠ Für ${state.missing} Song(s) hat Spotify keine Detail-Analyse – dort gelten einfachere Regeln.` : ""}</div><div class="list">`;
+    let html = `<div class="note">Order and transitions optimized for vocals, beat, phrases, bass, key and energy ·
+      Average quality <b>${avg}/100</b> · ${clean}/${scored.length} new transitions without overlapping vocals${scored.length < state.plan.length ? ` · ${state.plan.length - scored.length} kept` : ""}.
+      ${state.missing ? `<br>⚠ Spotify has no detailed analysis for ${state.missing} song(s), so simpler rules apply there.` : ""}</div><div class="list">`;
     state.ordered.forEach((t, i) => {
       const A = t.ana;
       html += `<div class="trk">
         <span class="muted" style="width:20px;text-align:right;flex:none">${i + 1}</span>
         ${trackMeta(t)}
-        ${state.src?.keepPos?.has(t.uid) ? `<span title="Platz behalten">📌</span>` : ""}
+        ${state.src?.keepPos?.has(t.uid) ? `<span title="Keeps its position">📌</span>` : ""}
         <div class="side">${A?.bpm ? Math.round(A.bpm) + " BPM" : "– BPM"} · ${A?.cam ? A.cam.label : "–"}<br>
-          Energie <span class="bar"><i style="width:${Math.round((t.feat?.energy ?? 0.5) * 100)}%"></i></span></div>
-        <button class="ib" data-up="${i}" ${i === 0 ? "disabled" : ""} title="Nach oben">↑</button>
-        <button class="ib" data-down="${i}" ${i === state.ordered.length - 1 ? "disabled" : ""} title="Nach unten">↓</button>
+          Energy <span class="bar"><i style="width:${Math.round((t.feat?.energy ?? 0.5) * 100)}%"></i></span></div>
+        <button class="ib" data-up="${i}" ${i === 0 ? "disabled" : ""} title="Move up">↑</button>
+        <button class="ib" data-down="${i}" ${i === state.ordered.length - 1 ? "disabled" : ""} title="Move down">↓</button>
       </div>`;
       const p = state.plan[i];
       if (p) html += `<div class="tr" data-tr="${i}" style="--q:${p.kept ? "var(--spice-subtext)" : qColor(p.quality)}">${transitionInfo(p, t, state.ordered[i + 1])}</div>`;
     });
     html += `</div>
       <div class="actions">
-        <button class="btn sec" id="pmx-back">Zurück</button>
-        <button class="btn sec" id="pmx-reopt">Nochmal optimieren</button>
-        <button class="btn sec" id="pmx-anc" title="Wählt je Übergang einen markanten Punkt (Drop, Refrain, Gesangsgrenze), wenn er dadurch nicht schlechter wird – und wechselt dabei ab">Festpunkte automatisch</button>
-        ${inplace ? `<div class="muted" style="align-self:center">Die bisherige Reihenfolge wird gesichert und lässt sich wiederherstellen.</div>` : ""}
-        <button class="btn" id="pmx-create">${inplace ? "Änderungen in „" + esc(state.src.name) + "“ übernehmen" : "Playlist mit Mix erstellen"}</button>
+        <button class="btn sec" id="pmx-back">Back</button>
+        <button class="btn sec" id="pmx-reopt">Optimize again</button>
+        <button class="btn sec" id="pmx-anc" title="Picks a striking point for each transition (drop, chorus, start or end of vocals) if that doesn't make it worse, and varies them">Automatic anchors</button>
+        ${inplace ? `<div class="muted" style="align-self:center">The current order is backed up and can be restored.</div>` : ""}
+        <button class="btn" id="pmx-create">${inplace ? "Apply changes to “" + esc(state.src.name) + "”" : "Create playlist with mix"}</button>
       </div>`;
     const y = $(".list")?.scrollTop || 0;
     root.innerHTML = html;
@@ -3413,15 +3418,15 @@
     });
     $("#pmx-back").addEventListener("click", () => { state.step = state.mode === "existing" ? "setup" : "review"; render(); });
     $("#pmx-anc").addEventListener("click", async () => {
-      setBusy("Suche markante Festpunkte …");
+      setBusy("Looking for striking anchor points …");
       try {
-        const n = await autoAnchors((k, m) => { state.busy = `Suche markante Festpunkte … ${k}/${m}`; render(); });
-        Spicetify.showNotification(n ? `${n} Übergänge halten sich jetzt an einem markanten Punkt fest.` : "Kein Festpunkt war besser als die freie Planung.");
-      } catch (e) { console.warn("[PlaylistMixer] Festpunkte", e); }
+        const n = await autoAnchors((k, m) => { state.busy = `Looking for striking anchor points … ${k}/${m}`; render(); });
+        Spicetify.showNotification(n ? `${n} transitions now hold on to a striking point.` : "No anchor was better than the free plan.");
+      } catch (e) { console.warn("[PlaylistMixer] anchors", e); }
       state.busy = ""; render();
     });
     $("#pmx-reopt").addEventListener("click", async () => {
-      setBusy("Suche eine bessere Reihenfolge …");
+      setBusy("Looking for a better order …");
       try {
         const ex = state.mode === "existing" && state.src;
         const wt = ex ? workingTracks() : null;
@@ -3430,26 +3435,26 @@
           : state.target === "keep"
             ? keepOrder(wt)
             : await optimizeMix(wt, state.depth, (m) => { state.busy = m; render(); }, sourceConstraints(wt));
-        await planAll((k, n) => { state.busy = `Feinabstimmung der Übergänge … ${k}/${n}`; render(); });
+        await planAll((k, n) => { state.busy = `Fine-tuning the transitions … ${k}/${n}`; render(); });
       } catch (e) {
         console.error(e);
-        notify("Fehler: " + e.message, true);
+        notify("Error: " + e.message, true);
       }
       setBusy("");
     });
     $("#pmx-create").addEventListener("click", async () => {
-      const name = state.name.trim() || `${state.theme.trim() || "Mein"} Mix`;
-      setBusy(inplace ? "Sortiere die Playlist um …" : "Erstelle Playlist …");
+      const name = state.name.trim() || `${state.theme.trim() || "My"} Mix`;
+      setBusy(inplace ? "Reordering the playlist …" : "Creating playlist …");
       try {
         const r = inplace
           ? await applyToExisting((m) => { state.busy = m; render(); })
           : await createMixedPlaylist(name, (m) => { state.busy = m; render(); });
         if (r.backupPartial) {
-          notify(`„${state.src.name}“ neu sortiert – ${r.ok} Übergänge gesetzt. Speicher voll: Neu hinzugefügte Songs werden beim Wiederherstellen nicht automatisch entfernt.`, true);
+          notify(`“${state.src.name}” reordered, ${r.ok} transitions set. Storage full: newly added songs will not be removed automatically when you restore.`, true);
         } else {
           notify(inplace
-            ? `„${state.src.name}“ neu sortiert – ${r.ok} Übergänge gesetzt${r.kept ? `, ${r.kept} behalten` : ""}${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`
-            : `„${name}“ erstellt – ${r.ok} Übergänge gesetzt${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`);
+            ? `“${state.src.name}” reordered, ${r.ok} transitions set${r.kept ? `, ${r.kept} kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`
+            : `“${name}” created, ${r.ok} transitions set${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
         }
         if (inplace) state.src = null;
         closeModal();
@@ -3460,7 +3465,7 @@
         return;
       } catch (e) {
         console.error(e);
-        notify("Playlist konnte nicht erstellt werden: " + e.message, true);
+        notify("The playlist could not be created: " + e.message, true);
       }
       setBusy("");
     });
@@ -3472,27 +3477,27 @@
   // Farben aus Stimmung, Thema und Cover.
   // ---------------------------------------------------------------------------
   const VIZ_SCENES = ["crystal", "tunnel", "gyroid", "blob", "terrain", "rings"];
-  const VIZ_SCENE_NAMES = { crystal: "Kristall", tunnel: "Röhrenflug", gyroid: "Gyroid", blob: "Morph", terrain: "Klanglandschaft", rings: "Neon-Ringe" };
+  const VIZ_SCENE_NAMES = { crystal: "Crystal", tunnel: "Tube flight", gyroid: "Gyroid", blob: "Morph", terrain: "Sound landscape", rings: "Neon rings" };
   const VIZ_CALM_SCENES = ["gyroid", "blob", "terrain", "rings"];
-  const VIZ_MODES = { full: "Voll", calm: "Ruhig", dock: "Leiste unten" };
+  const VIZ_MODES = { full: "Full", calm: "Calm", dock: "Bottom bar" };
   // Themen: Farbstimmung (hues, wird mit den Coverfarben gemischt), flache Stil-Pools (styles), Wörter für die Erkennung
   // und eine eigene flache Effekt-Ebene (siehe FS_THEME)
   const VIZ_THEMES = {
-    herbst: { label: "Herbst", hues: [24, 36, 10, 48], scenes: ["gyroid", "blob"], styles: ["feuer", "glut", "lava", "mosaik"], words: ["herbst", "autumn", "fall", "oktober", "october", "november", "laub", "leaves", "blätter", "cozy", "kürbis", "pumpkin"] },
+    herbst: { label: "Autumn", hues: [24, 36, 10, 48], scenes: ["gyroid", "blob"], styles: ["feuer", "glut", "lava", "mosaik"], words: ["herbst", "autumn", "fall", "oktober", "october", "november", "laub", "leaves", "blätter", "cozy", "kürbis", "pumpkin"] },
     winter: { label: "Winter", hues: [205, 215, 190, 235], scenes: ["crystal", "terrain"], styles: ["regen", "lava", "mosaik", "neon"], words: ["winter", "schnee", "snow", "weihnacht", "christmas", "xmas", "dezember", "december", "frost", "ice", "eis", "kalt", "cold", "snowflake", "schneeflocke"] },
-    sommer: { label: "Sommer", hues: [42, 28, 178, 190], scenes: ["blob", "tunnel"], styles: ["lava", "glut", "feuer", "mosaik"], words: ["sommer", "summer", "strand", "beach", "sun", "sonne", "sonnenschein", "urlaub", "vacation", "juli", "august", "tropical", "pool", "holiday"] },
-    fruehling: { label: "Frühling", hues: [335, 95, 310, 55], scenes: ["blob", "gyroid"], styles: ["lava", "mosaik", "neon", "regen"], words: ["frühling", "fruehling", "spring", "blumen", "flower", "flowers", "blüte", "bloom", "april", "mai", "blossom", "petal"] },
-    nacht: { label: "Nacht", hues: [238, 262, 215, 285], scenes: ["tunnel", "terrain"], styles: ["neon", "regen", "glut", "retro"], words: ["nacht", "night", "midnight", "mitternacht", "moon", "mond", "moonlight", "stars", "sterne", "late", "dunkel", "dark", "insomnia", "nachts", "tonight", "darkwave"] },
-    regen: { label: "Regen", hues: [212, 200, 228, 190], scenes: ["gyroid", "terrain"], styles: ["regen", "glut", "lava"], words: ["regen", "rain", "sad", "traurig", "tränen", "tears", "grau", "grey", "storm", "sturm", "lonely", "einsam", "raindrop", "tropfen"] },
+    sommer: { label: "Summer", hues: [42, 28, 178, 190], scenes: ["blob", "tunnel"], styles: ["lava", "glut", "feuer", "mosaik"], words: ["sommer", "summer", "strand", "beach", "sun", "sonne", "sonnenschein", "urlaub", "vacation", "juli", "august", "tropical", "pool", "holiday"] },
+    fruehling: { label: "Spring", hues: [335, 95, 310, 55], scenes: ["blob", "gyroid"], styles: ["lava", "mosaik", "neon", "regen"], words: ["frühling", "fruehling", "spring", "blumen", "flower", "flowers", "blüte", "bloom", "april", "mai", "blossom", "petal"] },
+    nacht: { label: "Night", hues: [238, 262, 215, 285], scenes: ["tunnel", "terrain"], styles: ["neon", "regen", "glut", "retro"], words: ["nacht", "night", "midnight", "mitternacht", "moon", "mond", "moonlight", "stars", "sterne", "late", "dunkel", "dark", "insomnia", "nachts", "tonight", "darkwave"] },
+    regen: { label: "Rain", hues: [212, 200, 228, 190], scenes: ["gyroid", "terrain"], styles: ["regen", "glut", "lava"], words: ["regen", "rain", "sad", "traurig", "tränen", "tears", "grau", "grey", "storm", "sturm", "lonely", "einsam", "raindrop", "tropfen"] },
     party: { label: "Party", hues: [300, 185, 330, 200], scenes: ["tunnel", "rings"], styles: ["neon", "retro", "mosaik", "feuer"], words: ["party", "club", "rave", "techno", "house", "dance", "turn up", "hype", "workout", "gym", "banger", "festival", "edm", "tanzen", "feiern"] },
-    liebe: { label: "Liebe", hues: [342, 352, 320, 12], scenes: ["blob", "rings"], styles: ["lava", "mosaik", "glut", "regen"], words: ["liebe", "love", "herz", "heart", "valentin", "crush", "romance", "kiss", "baby", "küssen", "verliebt"] },
+    liebe: { label: "Love", hues: [342, 352, 320, 12], scenes: ["blob", "rings"], styles: ["lava", "mosaik", "glut", "regen"], words: ["liebe", "love", "herz", "heart", "valentin", "crush", "romance", "kiss", "baby", "küssen", "verliebt"] },
     chill: { label: "Chill", hues: [165, 195, 140, 38], scenes: ["gyroid", "blob"], styles: ["lava", "regen", "glut", "mosaik"], words: ["chill", "lofi", "lo-fi", "relax", "sleep", "schlaf", "study", "focus", "calm", "acoustic", "morning", "sunday", "ambient", "entspannt"] },
-    meer: { label: "Meer", hues: [195, 185, 210, 170], scenes: ["blob", "terrain"], styles: ["regen", "lava", "glut", "mosaik"], words: ["meer", "ocean", "sea", "ozean", "wellen", "waves", "tide", "ebbe", "flut", "anker", "anchor", "sail", "segel", "island", "insel", "tauchen", "diver", "küste", "coast", "surf"] },
-    stadt: { label: "Stadt", hues: [290, 190, 330, 45], scenes: ["tunnel", "rings"], styles: ["neon", "retro", "mosaik", "glut"], words: ["city", "stadt", "urban", "street", "straße", "strasse", "downtown", "taxi", "metro", "berlin", "hood", "block", "highway", "autobahn", "traffic", "skyline", "hip hop", "rap", "trap", "drill"] },
-    wald: { label: "Wald", hues: [120, 95, 150, 60], scenes: ["gyroid", "blob"], styles: ["lava", "regen", "glut", "mosaik"], words: ["wald", "forest", "tree", "baum", "bäume", "nature", "natur", "wolf", "moos", "fox", "fuchs", "pine", "wild", "mountain", "berg", "camp", "folk", "country"] },
-    weltraum: { label: "Weltraum", hues: [265, 300, 225, 185], scenes: ["tunnel", "crystal"], styles: ["neon", "glut", "lava", "mosaik"], words: ["space", "weltall", "galaxy", "galaxie", "planet", "orbit", "astronaut", "rocket", "rakete", "cosmos", "kosmos", "universe", "universum", "mars", "alien", "moonwalk", "starship"] },
-    wut: { label: "Wut & Feuer", hues: [8, 22, 0, 40], scenes: ["crystal", "tunnel"], styles: ["feuer", "glut", "neon", "retro"], words: ["feuer", "fire", "flame", "flamme", "burn", "brenn", "rage", "wut", "angry", "hass", "hate", "inferno", "hölle", "hell", "devil", "teufel", "glut", "furious", "metal"] },
-    retro: { label: "Retro 80er", hues: [320, 45, 275, 190], scenes: ["tunnel", "rings"], styles: ["retro", "neon", "mosaik", "glut"], words: ["80s", "80er", "retro", "synthwave", "vhs", "arcade", "cassette", "kassette", "1984", "disco", "funk", "miami", "vaporwave", "pixel", "newwave", "eighties"] },
+    meer: { label: "Sea", hues: [195, 185, 210, 170], scenes: ["blob", "terrain"], styles: ["regen", "lava", "glut", "mosaik"], words: ["meer", "ocean", "sea", "ozean", "wellen", "waves", "tide", "ebbe", "flut", "anker", "anchor", "sail", "segel", "island", "insel", "tauchen", "diver", "küste", "coast", "surf"] },
+    stadt: { label: "City", hues: [290, 190, 330, 45], scenes: ["tunnel", "rings"], styles: ["neon", "retro", "mosaik", "glut"], words: ["city", "stadt", "urban", "street", "straße", "strasse", "downtown", "taxi", "metro", "berlin", "hood", "block", "highway", "autobahn", "traffic", "skyline", "hip hop", "rap", "trap", "drill"] },
+    wald: { label: "Forest", hues: [120, 95, 150, 60], scenes: ["gyroid", "blob"], styles: ["lava", "regen", "glut", "mosaik"], words: ["wald", "forest", "tree", "baum", "bäume", "nature", "natur", "wolf", "moos", "fox", "fuchs", "pine", "wild", "mountain", "berg", "camp", "folk", "country"] },
+    weltraum: { label: "Space", hues: [265, 300, 225, 185], scenes: ["tunnel", "crystal"], styles: ["neon", "glut", "lava", "mosaik"], words: ["space", "weltall", "galaxy", "galaxie", "planet", "orbit", "astronaut", "rocket", "rakete", "cosmos", "kosmos", "universe", "universum", "mars", "alien", "moonwalk", "starship"] },
+    wut: { label: "Rage & fire", hues: [8, 22, 0, 40], scenes: ["crystal", "tunnel"], styles: ["feuer", "glut", "neon", "retro"], words: ["feuer", "fire", "flame", "flamme", "burn", "brenn", "rage", "wut", "angry", "hass", "hate", "inferno", "hölle", "hell", "devil", "teufel", "glut", "furious", "metal"] },
+    retro: { label: "Retro 80s", hues: [320, 45, 275, 190], scenes: ["tunnel", "rings"], styles: ["retro", "neon", "mosaik", "glut"], words: ["80s", "80er", "retro", "synthwave", "vhs", "arcade", "cassette", "kassette", "1984", "disco", "funk", "miami", "vaporwave", "pixel", "newwave", "eighties"] },
   };
   const VIZ_THEME_KEYS = Object.keys(VIZ_THEMES);
 
@@ -3556,9 +3561,9 @@
   }
   function vizMoodWords(f) {
     if (!f?.known) return [];
-    const w = [f.energy > 0.72 ? "energiegeladen" : f.energy < 0.38 ? "ruhig" : "lebendig", f.valence > 0.62 ? "fröhlich" : f.valence < 0.35 ? "melancholisch" : "nachdenklich"];
-    if (f.dance > 0.72) w.push("tanzbar");
-    if (f.acoustic > 0.6) w.push("akustisch");
+    const w = [f.energy > 0.72 ? "energetic" : f.energy < 0.38 ? "calm" : "lively", f.valence > 0.62 ? "cheerful" : f.valence < 0.35 ? "melancholic" : "thoughtful"];
+    if (f.dance > 0.72) w.push("danceable");
+    if (f.acoustic > 0.6) w.push("acoustic");
     return w;
   }
 
@@ -3905,14 +3910,14 @@ void main(){
   // ---------------------------------------------------------------------------
   // Weitere Visualizer-Stile (je ein eigener Shader)
   // ---------------------------------------------------------------------------
-  const VIZ_STYLES = { neon: "Neon · Auto", neonr: "Neon · Röhren", neong: "Neon · Laser-Gitter", neonz: "Neon · Zeichen", neonk: "Neon · Kreise", lava: "Lava", regen: "Regen am Fenster", glut: "Glut-Wellen", feuer: "Feuer", retro: "Retro-Equalizer", mosaik: "Cover-Mosaik", wirbel: "Sternwirbel", strahlen: "Lichtsturm", netz: "Sternennetz", oszi: "Ring-Oszilloskop", spektrum: "Spektrum", tunnel: "Neon-Tunnel", horizont: "Horizont", traum: "Traum", skulptur: "Chrom-Skulptur", "3d": "3D-Räume" };
+  const VIZ_STYLES = { neon: "Neon · Auto", neonr: "Neon · Tubes", neong: "Neon · Laser grid", neonz: "Neon · Signs", neonk: "Neon · Circles", lava: "Lava", regen: "Rain on the window", glut: "Ember waves", feuer: "Fire", retro: "Retro equalizer", mosaik: "Cover mosaic", wirbel: "Star whirl", strahlen: "Light storm", netz: "Star network", oszi: "Ring oscilloscope", spektrum: "Spectrum", tunnel: "Neon tunnel", horizont: "Horizon", traum: "Dream", skulptur: "Chrome sculpture", "3d": "3D rooms" };
   // Nur flache Stile kommen in die Auto-Auswahl, in den Stilwechsel bei Drops und als Ziel bei Übergängen (Skulptur und 3D nur manuell)
   const NEON_VARS = ["neonr", "neong", "neonz", "neonk"]; // "Neon · Auto" wählt pro Song eine Variante aus dem Seed
   const isNeon = (st) => st === "neon" || NEON_VARS.includes(st);
   const VIZ_AUTO_STYLES = ["neon", "lava", "regen", "glut", "feuer", "retro", "mosaik", "wirbel", "strahlen", "netz", "oszi", "spektrum", "tunnel", "horizont", "traum"];
   // Gruppen im Stil-Menü
-  const VIZ_GROUPS = [["Neon", ["neon", "neonr", "neong", "neonz", "neonk"]], ["Stimmung", ["lava", "regen", "glut", "feuer", "mosaik"]], ["Licht & Partikel", ["wirbel", "strahlen", "netz"]],
-    ["Signal", ["oszi", "spektrum", "retro"]], ["Reise", ["tunnel", "horizont"]], ["Traum", ["traum"]], ["Experimentell", ["skulptur", "3d"]]];
+  const VIZ_GROUPS = [["Neon", ["neon", "neonr", "neong", "neonz", "neonk"]], ["Mood", ["lava", "regen", "glut", "feuer", "mosaik"]], ["Light & particles", ["wirbel", "strahlen", "netz"]],
+    ["Signal", ["oszi", "spektrum", "retro"]], ["Journey", ["tunnel", "horizont"]], ["Dream", ["traum"]], ["Experimental", ["skulptur", "3d"]]];
   // trail = Länge der Bewegungsspur, warp/zoom/rot/hue = Rückkopplung, kal = Kaleidoskop erlaubt, overlay = Linien/Effekte darüber,
   // maxW = höchste Rechenbreite in Pixeln (Regen in voller Auflösung bis 4K)
   const STYLE_CFG = {
@@ -4595,7 +4600,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
     if (!L[st]) delete L[st];
     store("vizLikes", L);
     const v = L[st] || 0, name = VIZ_STYLES[st] || st;
-    vizToast(delta > 0 ? `${name} · öfter (${v > 0 ? "+" : ""}${v})` : v <= -3 ? `${name} · kommt nicht mehr von selbst` : `${name} · seltener (${v})`);
+    vizToast(delta > 0 ? `${name} · more often (${v > 0 ? "+" : ""}${v})` : v <= -3 ? `${name} · no longer picked automatically` : `${name} · less often (${v})`);
     if (delta < 0 && viz.styleChoice === "auto" && !viz.xf && !viz.ghost) vizStartXf(vizAltStyle(st), 1.2);
   }
   // anderer, passender Stil (für den Wechsel bei Drops)
@@ -4669,12 +4674,12 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
       </header>
       <div class="pmx-viz-lyshade"></div>
       <div class="pmx-viz-lyrics"><div class="pv-lines"></div></div>
-      <div class="pmx-viz-next"><img alt=""><div class="pn-t"><span class="pmx-viz-dim">→ Nächster Titel</span><b></b><span class="pn-sub"></span></div><div class="pn-cd"></div></div>
+      <div class="pmx-viz-next"><img alt=""><div class="pn-t"><span class="pmx-viz-dim">→ Next track</span><b></b><span class="pn-sub"></span></div><div class="pn-cd"></div></div>
       <div class="pmx-viz-toast"></div>
-      <div class="pmx-viz-help"><div class="ph-box"><h2>Tastenkürzel</h2><dl>
-        <dt>Leertaste</dt><dd>Abspielen / Pause</dd><dt>← →</dt><dd>10 s zurück / vor</dd><dt>↑ ↓</dt><dd>Lautstärke</dd>
-        <dt>S</dt><dd>Nächster Stil</dd><dt>+ −</dt><dd>Stil öfter / seltener zeigen</dd><dt>T</dt><dd>Stilwechsel nach Zeit</dd><dt>L</dt><dd>Lyrics an / aus</dd><dt>F</dt><dd>Vollbild</dd>
-        <dt>M</dt><dd>Modus wechseln</dd><dt>?</dt><dd>Diese Übersicht</dd><dt>Esc</dt><dd>Schließen</dd></dl></div></div>
+      <div class="pmx-viz-help"><div class="ph-box"><h2>Keyboard shortcuts</h2><dl>
+        <dt>Space</dt><dd>Play / pause</dd><dt>← →</dt><dd>10 s back / forward</dd><dt>↑ ↓</dt><dd>Volume</dd>
+        <dt>S</dt><dd>Next style</dd><dt>+ −</dt><dd>Show style more / less often</dd><dt>T</dt><dd>Timed style change</dd><dt>L</dt><dd>Lyrics on / off</dd><dt>F</dt><dd>Full screen</dd>
+        <dt>M</dt><dd>Change mode</dd><dt>?</dt><dd>This overview</dd><dt>Esc</dt><dd>Close</dd></dl></div></div>
       <footer class="pmx-viz-bottom">
         <div class="pmx-viz-coverwrap"><img class="pmx-viz-cover" alt=""></div>
         <div class="pmx-viz-titlewrap"><h1 class="pmx-viz-title"></h1><div class="pmx-viz-artist"></div></div>
@@ -4685,35 +4690,35 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
           <div class="pv-track"><div class="pv-sections pmx-viz-marks"></div><div class="pv-trans"></div><i class="pv-fill"></i><i class="pv-knob"></i></div>
           <span class="pv-dur">0:00</span></div>
         <div class="pv-row">
-          <div class="pv-next" title="Als Nächstes – klicken zum Überspringen"><img class="pv-nimg" alt=""><div class="pv-ntext"><span class="pmx-viz-dim">Als Nächstes</span><b class="pv-ntitle">—</b><span class="pv-nartist"></span></div></div>
+          <div class="pv-next" title="Up next, click to skip to it"><img class="pv-nimg" alt=""><div class="pv-ntext"><span class="pmx-viz-dim">Up next</span><b class="pv-ntitle">—</b><span class="pv-nartist"></span></div></div>
           <div class="pv-ctl">
-            <button data-p="shuffle" title="Zufällige Wiedergabe">${PV_ICON.shuffle}</button>
-            <button data-p="back" title="Zurück">${PV_ICON.back}</button>
-            <button data-p="play" class="pv-play" title="Abspielen / Pause">${PV_ICON.play}</button>
-            <button data-p="next" title="Weiter">${PV_ICON.next}</button>
-            <button data-p="repeat" title="Wiederholen">${PV_ICON.repeat}</button>
+            <button data-p="shuffle" title="Shuffle">${PV_ICON.shuffle}</button>
+            <button data-p="back" title="Previous">${PV_ICON.back}</button>
+            <button data-p="play" class="pv-play" title="Play / pause">${PV_ICON.play}</button>
+            <button data-p="next" title="Next">${PV_ICON.next}</button>
+            <button data-p="repeat" title="Repeat">${PV_ICON.repeat}</button>
           </div>
           <div class="pv-right">
-            <button data-p="improve" class="pv-improve" title="Übergang zum nächsten Song verbessern (mehrmals klicken = andere Variante)">${PV_ICON.spark}<span>Übergang</span></button>
-            <button data-p="heart" title="Zu Lieblingssongs">${PV_ICON.heart}</button>
-            <button data-p="mute" title="Ton an/aus">${PV_ICON.vol}</button>
-            <input type="range" class="pv-vol" min="0" max="100" step="1" title="Lautstärke">
+            <button data-p="improve" class="pv-improve" title="Improve the transition to the next song (click again for another version)">${PV_ICON.spark}<span>Transition</span></button>
+            <button data-p="heart" title="Add to Liked Songs">${PV_ICON.heart}</button>
+            <button data-p="mute" title="Sound on/off">${PV_ICON.vol}</button>
+            <input type="range" class="pv-vol" min="0" max="100" step="1" title="Volume">
           </div>
         </div>
       </div>
       <nav class="pmx-viz-ctl">
-        <button class="pmx-viz-pill pmx-viz-opt" data-c="opts">Optionen</button>
-        <select class="pmx-viz-sel" data-c="style"><option value="auto">Stil · Auto</option>${VIZ_GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${VIZ_STYLES[k].replace("Neon · ", "")}</option>`).join("")}</optgroup>`).join("")}</select>
-        <select class="pmx-viz-sel" data-c="mode">${Object.entries(VIZ_MODES).map(([k, l]) => `<option value="${k}">Modus · ${l}</option>`).join("")}</select>
-        <select class="pmx-viz-sel" data-c="scene"><option value="auto">Szene · Auto</option>${VIZ_SCENES.map((k) => `<option value="${k}">${VIZ_SCENE_NAMES[k]}</option>`).join("")}</select>
-        <select class="pmx-viz-sel" data-c="theme"><option value="auto">Thema · Auto</option>${Object.entries(VIZ_THEMES).map(([k, t]) => `<option value="${k}">${t.label}</option>`).join("")}<option value="none">Ohne Thema</option></select>
+        <button class="pmx-viz-pill pmx-viz-opt" data-c="opts">Options</button>
+        <select class="pmx-viz-sel" data-c="style"><option value="auto">Style · Auto</option>${VIZ_GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${VIZ_STYLES[k].replace("Neon · ", "")}</option>`).join("")}</optgroup>`).join("")}</select>
+        <select class="pmx-viz-sel" data-c="mode">${Object.entries(VIZ_MODES).map(([k, l]) => `<option value="${k}">Mode · ${l}</option>`).join("")}</select>
+        <select class="pmx-viz-sel" data-c="scene"><option value="auto">Scene · Auto</option>${VIZ_SCENES.map((k) => `<option value="${k}">${VIZ_SCENE_NAMES[k]}</option>`).join("")}</select>
+        <select class="pmx-viz-sel" data-c="theme"><option value="auto">Theme · Auto</option>${Object.entries(VIZ_THEMES).map(([k, t]) => `<option value="${k}">${t.label}</option>`).join("")}<option value="none">No theme</option></select>
         <button class="pmx-viz-pill" data-c="lyrics">Lyrics</button>
-        <button class="pmx-viz-pill" data-c="themefx" title="Effekt-Ebene des Themas (Blätter, Schnee, Sterne …) an oder aus">Thema-Effekte</button>
-        <button class="pmx-viz-pill" data-c="drops" title="Bei Drops und Refrains weich in einen anderen Stil wechseln (nur bei Stil · Auto)">Stilwechsel bei Drops</button>
-        <select class="pmx-viz-sel" data-c="sync">${[-0.8, -0.6, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8].map((v) => `<option value="${v}">Lyrics-Sync · ${v > 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")} s</option>`).join("")}</select>
-        <button class="pmx-viz-pill" data-c="win" title="Ganzes Spotify-Fenster füllen (Taskleiste bleibt sichtbar)">Fenster</button>
-        <button class="pmx-viz-pill" data-c="fs">Vollbild</button>
-        <button class="pmx-viz-pill" data-c="close">Schließen ✕</button>
+        <button class="pmx-viz-pill" data-c="themefx" title="Turn the effects layer of the theme (leaves, snow, stars …) on or off">Theme effects</button>
+        <button class="pmx-viz-pill" data-c="drops" title="Crossfade to another style at drops and choruses (only with Style · Auto)">Change style at drops</button>
+        <select class="pmx-viz-sel" data-c="sync">${[-0.8, -0.6, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8].map((v) => `<option value="${v}">Lyrics sync · ${v > 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")} s</option>`).join("")}</select>
+        <button class="pmx-viz-pill" data-c="win" title="Fill the whole Spotify window (the taskbar stays visible)">Window</button>
+        <button class="pmx-viz-pill" data-c="fs">Full screen</button>
+        <button class="pmx-viz-pill" data-c="close">Close ✕</button>
       </nav>
 `;
     document.body.appendChild(el);
@@ -4726,7 +4731,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
       e.preventDefault();
       setTimeout(() => { if (viz.open && viz.canvas === canvas) { vizClose(); vizOpen(); } }, 400);
     });
-    if (!gl) { el.remove(); notify("WebGL ist nicht verfügbar – der Visualizer kann nicht starten.", true); return; }
+    if (!gl) { el.remove(); notify("WebGL is not available, so the visualizer can't start.", true); return; }
     Object.assign(viz, {
       open: true, el, $v, canvas, gl, data: null, pal: null, palTarget: null,
       // Grafik-Objekte gehören zum alten (beim Schließen gelöschten) Kontext: neu anlegen, sonst nur Farbstreifen
@@ -4748,7 +4753,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
       console.error(e);
       el.remove();
       viz.open = false;
-      notify("Visualizer konnte nicht gestartet werden: " + e.message, true);
+      notify("The visualizer could not be started: " + e.message, true);
       return;
     }
     viz.quad = gl.createBuffer();
@@ -4791,7 +4796,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
     $v('[data-c="drops"]').addEventListener("click", (e) => { viz.dropSwitch = !viz.dropSwitch; store("vizDrops", viz.dropSwitch); e.currentTarget.classList.toggle("on", viz.dropSwitch); });
     el.querySelectorAll("select").forEach((sl) => sl.addEventListener("change", () => sl.blur())); // Fokus freigeben, damit Tastenkürzel gehen
     // Optionen ein-/ausklappen
-    const setOpts = (open) => { el.classList.toggle("opts-closed", !open); $v('[data-c="opts"]').textContent = open ? "Optionen ×" : "Optionen"; store("vizOpts", open); };
+    const setOpts = (open) => { el.classList.toggle("opts-closed", !open); $v('[data-c="opts"]').textContent = open ? "Options ×" : "Options"; store("vizOpts", open); };
     setOpts(store("vizOpts") ?? false);
     $v('[data-c="opts"]').addEventListener("click", () => setOpts(el.classList.contains("opts-closed")));
     // eigene Wiedergabeleiste
@@ -4846,18 +4851,18 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
         safe(() => Pl2.seek(p)); vizToast((k === "ArrowRight" ? "+10 s · " : "−10 s · ") + fmtMs(p));
       } else if (k === "ArrowUp" || k === "ArrowDown") {
         const v = Math.min(1, Math.max(0, Math.round(((Pl2.getVolume?.() ?? 0.5) + (k === "ArrowUp" ? 0.05 : -0.05)) * 100) / 100));
-        safe(() => Pl2.setVolume(v)); vizToast("Lautstärke · " + Math.round(v * 100) + " %");
+        safe(() => Pl2.setVolume(v)); vizToast("Volume · " + Math.round(v * 100) + " %");
       } else if (kl === "s") {
         const keys = Object.keys(VIZ_STYLES), cur = viz.xf?.kind === "drop" ? viz.xf.style : viz.style, nx = keys[(keys.indexOf(cur) + 1) % keys.length];
-        viz.styleChoice = nx; store("vizStyle", nx); $v('[data-c="style"]').value = nx; vizStartXf(nx, 1.2); vizToast("Stil · " + VIZ_STYLES[nx]);
+        viz.styleChoice = nx; store("vizStyle", nx); $v('[data-c="style"]').value = nx; vizStartXf(nx, 1.2); vizToast("Style · " + VIZ_STYLES[nx]);
       } else if (k === "+" || k === "=" || k === "-") vizLike(k === "-" ? -1 : 1);
       else if (kl === "t") {
         const steps = [0, 2, 5, 10]; viz.timerMin = steps[(steps.indexOf(viz.timerMin || 0) + 1) % steps.length]; store("vizTimer", viz.timerMin);
         viz.lastStyleAt = performance.now();
-        vizToast(viz.timerMin ? `Stilwechsel alle ${viz.timerMin} min` + (viz.styleChoice === "auto" ? "" : " (nur bei Stil · Auto)") : "Stilwechsel nach Zeit · aus");
-      } else if (kl === "l") { setLyrics(!viz.showLyrics); vizToast("Lyrics · " + (viz.showLyrics ? "an" : "aus")); }
+        vizToast(viz.timerMin ? `Style change every ${viz.timerMin} min` + (viz.styleChoice === "auto" ? "" : " (only with Style · Auto)") : "Timed style change · off");
+      } else if (kl === "l") { setLyrics(!viz.showLyrics); vizToast("Lyrics · " + (viz.showLyrics ? "on" : "off")); }
       else if (kl === "f") fs();
-      else if (kl === "m") { const ms = Object.keys(VIZ_MODES), nx = ms[(ms.indexOf(viz.mode) + 1) % ms.length]; $v('[data-c="mode"]').value = nx; vizSetMode(nx); vizToast("Modus · " + VIZ_MODES[nx]); }
+      else if (kl === "m") { const ms = Object.keys(VIZ_MODES), nx = ms[(ms.indexOf(viz.mode) + 1) % ms.length]; $v('[data-c="mode"]').value = nx; vizSetMode(nx); vizToast("Mode · " + VIZ_MODES[nx]); }
       else if (k === "?") el.classList.toggle("help");
       else used = false;
       if (used) { e.preventDefault(); e.stopPropagation(); }
@@ -4968,8 +4973,8 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
     viz.$v(".pmx-viz-mood").innerHTML = [
       ...mood.map((w) => `<span>${esc(w)}</span>`),
       themeKey ? `<span class="acc">${esc(VIZ_THEMES[themeKey].label)}${viz.themeChoice === "auto" && d.ctxName ? ` · ${esc(d.ctxName)}` : ""}</span>` : "",
-      !d.ok ? `<span class="dim">ohne Detail-Analyse</span>` : "",
-      !d.lyrics.length ? `<span class="dim">keine Lyrics</span>` : d.lyricsEstimated ? `<span class="dim">Lyrics-Timing geschätzt</span>` : "",
+      !d.ok ? `<span class="dim">no detailed analysis</span>` : "",
+      !d.lyrics.length ? `<span class="dim">no lyrics</span>` : d.lyricsEstimated ? `<span class="dim">lyrics timing estimated</span>` : "",
     ].join("");
     vizSetStyle(viz.styleChoice === "auto" ? vizPickStyle() : viz.styleChoice);
     if (viz.sceneChoice === "auto") vizSetScene(vizPickScene());
@@ -5149,12 +5154,12 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
       const t = await safe(() => MIX.getComposedTransitionForTrackPair(ctx, cur.uri, next.uri, { trackAUid: cur.uid, trackBUid: next.uid }));
       const own = await safe(() => MIX.getCustomTransitionForTrackPair(ctx, cur.uri, next.uri, { trackAUid: cur.uid, trackBUid: next.uid }));
       if (t?.overlap) out.xtr = { cur: cur.uri, a: t.overlap.startAMs, dur: Math.max(500, t.overlap.durationMs), startB: t.overlap.startBMs || 0, next, name: presetName(t.preset?.id) };
-      if (t?.overlap) out.segs.push({ a: t.overlap.startAMs, b: t.overlap.startAMs + t.overlap.durationMs, cls: "out" + (own ? "" : " auto"), title: `Übergang zu „${next.name}“ · ${presetName(t.preset?.id)} · ${(t.overlap.durationMs / 1000).toFixed(1)} s${own ? "" : " (Spotify-Automatik)"}` });
+      if (t?.overlap) out.segs.push({ a: t.overlap.startAMs, b: t.overlap.startAMs + t.overlap.durationMs, cls: "out" + (own ? "" : " auto"), title: `Transition to “${next.name}” · ${presetName(t.preset?.id)} · ${(t.overlap.durationMs / 1000).toFixed(1)} s${own ? "" : " (Spotify automatic)"}` });
       out.curPair = { ctx, a: items[i], b: next };
     }
     if (prev) {
       const t = await safe(() => MIX.getComposedTransitionForTrackPair(ctx, prev.uri, cur.uri, { trackAUid: prev.uid, trackBUid: cur.uid }));
-      if (t?.overlap) out.segs.push({ a: t.overlap.startBMs, b: t.overlap.startBMs + t.overlap.durationMs * (t.overlap.speedB || 1), cls: "in", title: `Übergang von „${prev.name}“ · ${presetName(t.preset?.id)}` });
+      if (t?.overlap) out.segs.push({ a: t.overlap.startBMs, b: t.overlap.startBMs + t.overlap.durationMs * (t.overlap.speedB || 1), cls: "in", title: `Transition from “${prev.name}” · ${presetName(t.preset?.id)}` });
     }
     out.own = !!(state.ownLists?.some((l) => l.uri === ctx) ?? (await safe(async () => (state.ownLists = await ownPlaylists())))?.some?.((l) => l.uri === ctx));
     return out;
@@ -5177,18 +5182,18 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
 
   async function vizImproveCurrent() {
     const cp = viz.curPair;
-    if (!cp) return notify("Übergänge lassen sich nur in deinen eigenen Playlists verbessern.");
+    if (!cp) return notify("Transitions can only be improved in your own playlists.");
     const btn = viz.$v(".pv-improve");
     btn.classList.add("busy");
     try {
       const [a, b] = itemsToTracks([cp.a, cp.b]);
       viz.improveN = (viz.improveN || 0) + 1;
       const txt = await improveTransition(cp.ctx, a, b, viz.improveN - 1);
-      notify("Übergang verbessert: " + txt);
+      notify("Transition improved: " + txt);
       vizLoadTransitions();
     } catch (e) {
       console.error(e);
-      notify("Übergang konnte nicht verbessert werden: " + e.message, true);
+      notify("The transition could not be improved: " + e.message, true);
     }
     btn.classList.remove("busy");
   }
@@ -5392,7 +5397,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
       im.style.visibility = u ? "visible" : "hidden"; if (u) im.src = u;
     }
     const left = xt.a - tMs;
-    const txt = left > 0 ? "in " + fmtMs(left + 500) : "Überblendung";
+    const txt = left > 0 ? "in " + fmtMs(left + 500) : "Mixing";
     if (viz.nextTxt !== txt) { viz.nextTxt = txt; box.querySelector(".pn-cd").textContent = txt; }
   }
 
@@ -6022,7 +6027,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.);vec4 o=vec4(0.);
         store("videosOffByMixer", false);
       }
     } catch (e) {
-      console.warn("[PlaylistMixer] Musikvideos", e);
+      console.warn("[PlaylistMixer] music videos", e);
     }
     videoBusy = false;
   }
@@ -6072,19 +6077,19 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.);vec4 o=vec4(0.);
     if (o.mode === "new" && o.seed && !state.seeds.some((s) => s.uri === o.seed.uri)) state.seeds.push(o.seed);
     if (o.mode !== "existing" || !o.playlist) return render();
     if (o.target) state.target = o.target;
-    setBusy("Lade Playlist und prüfe die vorhandenen Übergänge …");
+    setBusy("Loading the playlist and checking its transitions …");
     try {
       state.ownLists = await ownPlaylists(); // aktuell halten (auch für gerade erstellte Playlists)
       await loadSource(o.playlist);
       if (!state.ownLists.some((l) => l.uri === o.playlist)) state.target = "copy"; // fremde Playlist: nur als Kopie
       if (o.action === "suggest") {
-        state.busy = "Suche passende Songs für diese Playlist …";
+        state.busy = "Looking for songs that match this playlist …";
         render();
         state.songSugg = await suggestForPlaylist(workingTracks());
       }
     } catch (e) {
       console.error(e);
-      notify("Playlist konnte nicht geladen werden: " + e.message, true);
+      notify("The playlist could not be loaded: " + e.message, true);
     }
     setBusy("");
   }
@@ -6092,7 +6097,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.);vec4 o=vec4(0.);
   window.PlaylistMixer = {
     mount(el) {
       el.innerHTML = `<div class="pmx-head">${MIXER_ICON.replace('height="16" width="16"', 'height="32" width="32"')}<div><h1>Playlist Mixer</h1>
-        <div class="pmx-sub">Playlists erstellen, wie ein DJ mixen und aktuell halten</div></div></div>`;
+        <div class="pmx-sub">Create playlists, mix them like a DJ and keep them up to date</div></div></div>`;
       pageMode = true;
       makeRoot(true);
       el.appendChild(root);
@@ -6112,12 +6117,12 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.);vec4 o=vec4(0.);
   // Zähler für gefundene neue Songs am Symbol der Seite bzw. am Button
   function updateBadge() {
     const n = (store("pending") || []).length;
-    if (topBtn) try { topBtn.label = n ? `Playlist Mixer – ${n} neue Songs` : "Playlist Mixer"; } catch {}
+    if (topBtn) try { topBtn.label = n ? `Playlist Mixer – ${n} new songs` : "Playlist Mixer"; } catch {}
     const els = topBtn?.element ? [topBtn.element] : [...document.querySelectorAll('a[href="/playlist-mixer"], [aria-label="Playlist Mixer"], [aria-label^="Playlist Mixer –"]')].filter((e) => !e.closest(".pmx-page"));
     for (const el of els) {
       el.classList.add("pmx-top");
       el.dataset.pmxCount = n ? String(n) : "";
-      el.title = n ? `Playlist Mixer – ${n} neue Songs` : "Playlist Mixer";
+      el.title = n ? `Playlist Mixer – ${n} new songs` : "Playlist Mixer";
     }
   }
   updateBadge();
@@ -6135,8 +6140,8 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.);vec4 o=vec4(0.);
     const tpl = slot.querySelector("button");
     const b = document.createElement("button");
     b.className = (tpl?.className || "") + " pmx-bar-btn";
-    b.setAttribute("aria-label", "Im Playlist Mixer öffnen");
-    b.title = "Playlist Mixer: Übergänge verbessern, neu sortieren, Songs hinzufügen";
+    b.setAttribute("aria-label", "Open in Playlist Mixer");
+    b.title = "Playlist Mixer: improve transitions, reorder, add songs";
     const wrap = tpl?.querySelector("span")?.className || "";
     b.innerHTML = `<span class="${esc(wrap)}" aria-hidden="true">${MIXER_ICON.replace('height="16" width="16"', 'height="24" width="24"')}</span>`;
     b.addEventListener("click", () => {
@@ -6157,25 +6162,25 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.);vec4 o=vec4(0.);
     const watched = (uri) => !!(store("watches") || {})[uri];
     const icon = "playlist";
     const plItems = [
-      new Item("Übergänge verbessern", ([u]) => openMixer({ mode: "existing", playlist: u, target: "keep" }), ([u]) => own(u)),
-      new Item("Neu sortieren & mixen", ([u]) => openMixer({ mode: "existing", playlist: u, target: own(u) ? "inplace" : "copy" })),
-      new Item("Passende Songs hinzufügen", ([u]) => openMixer({ mode: "existing", playlist: u, target: "keep", action: "suggest" }), ([u]) => own(u)),
-      new Item("Neue Songs der Künstler vorschlagen", ([u]) => {
+      new Item("Improve transitions", ([u]) => openMixer({ mode: "existing", playlist: u, target: "keep" }), ([u]) => own(u)),
+      new Item("Reorder & mix", ([u]) => openMixer({ mode: "existing", playlist: u, target: own(u) ? "inplace" : "copy" })),
+      new Item("Add matching songs", ([u]) => openMixer({ mode: "existing", playlist: u, target: "keep", action: "suggest" }), ([u]) => own(u)),
+      new Item("Suggest new songs from the artists", ([u]) => {
         const name = state.ownLists?.find((l) => l.uri === u)?.name || "Playlist";
         setWatch(u, name, "ask");
-        notify(`„${name}“ wird beobachtet – neue passende Songs erscheinen im Playlist Mixer.`);
+        notify(`“${name}” is being watched. New matching songs will appear in Playlist Mixer.`);
         setTimeout(() => safe(() => checkWatches().then(updateBadge)), 2000);
       }, ([u]) => own(u) && !watched(u)),
-      new Item("Beobachtung beenden", ([u]) => { setWatch(u, "", "off"); notify("Beobachtung beendet."); }, ([u]) => watched(u)),
+      new Item("Stop watching", ([u]) => { setWatch(u, "", "off"); notify("Stopped watching."); }, ([u]) => watched(u)),
     ];
     new SubMenu("Playlist Mixer", plItems, (uris) => one(uris, "playlist")).register();
 
-    new Item("Playlist Mixer: neue Playlist mit diesem Künstler", async ([u]) => {
+    new Item("Playlist Mixer: new playlist with this artist", async ([u]) => {
       const info = await artistInfo(u);
-      openMixer({ mode: "new", seed: { type: "artist", uri: u, id: idOf(u), name: info.name || "Künstler", sub: "Künstler", image: info.image } });
+      openMixer({ mode: "new", seed: { type: "artist", uri: u, id: idOf(u), name: info.name || "Artist", sub: "Artist", image: info.image } });
     }, (uris) => one(uris, "artist"), icon).register();
 
-    new Item("Playlist Mixer: neue Playlist aus diesem Song", async ([u]) => {
+    new Item("Playlist Mixer: new playlist from this song", async ([u]) => {
       const r = await safe(() => G.Request(G.Definitions.getTrack, { uri: u }));
       const t = r?.data?.trackUnion;
       const artists = artistsFromGql(t);

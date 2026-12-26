@@ -33,7 +33,7 @@
         store("videosOffByMixer", false);
       }
     } catch (e) {
-      console.warn("[PlaylistMixer] Musikvideos", e);
+      console.warn("[PlaylistMixer] music videos", e);
     }
     videoBusy = false;
   }

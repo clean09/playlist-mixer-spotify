@@ -1,4 +1,4 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
-LIES?MICH.txt text eol=crlf
+README.txt text eol=crlf

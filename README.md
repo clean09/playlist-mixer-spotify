@@ -2,6 +2,8 @@
 
 **A Spicetify extension that builds playlists and mixes them like a DJ.** It picks the order, chooses where each song hands over to the next, and saves the transitions as custom transitions in Spotify's own Mix, where you can still edit them.
 
+![Two songs hand over to each other: highs, mids and bass change one by one](docs/preview.png)
+
 **[Download for Windows](https://github.com/clean09/playlist-mixer-spotify/releases/latest)**
 
 Want the same idea for your own audio files, without Spotify? See [segue-mixer](https://github.com/clean09/segue-mixer).
@@ -11,7 +13,7 @@ Want the same idea for your own audio files, without Spotify? See [segue-mixer](
 ## Install
 
 1. Download `Playlist-Mixer.zip` from the [latest release](https://github.com/clean09/playlist-mixer-spotify/releases/latest) and unpack it.
-2. Double-click `Installieren.cmd` and follow the prompts. Spotify restarts when it is done.
+2. Double-click `Install.cmd` and follow the prompts. Spotify restarts when it is done.
 
 Requirements:
 
@@ -20,7 +22,7 @@ Requirements:
 - Spotify Premium for mixed playlists
 - [Spicetify](https://spicetify.app): the installer offers to set it up if it is missing
 
-To remove it, double-click `Deinstallieren.cmd`. After a Spotify update, run `Installieren.cmd` again.
+To remove it, double-click `Uninstall.cmd`. After a Spotify update, run `Install.cmd` again.
 
 ## Features
 
@@ -32,7 +34,7 @@ To remove it, double-click `Deinstallieren.cmd`. After a Spotify update, run `In
 - **New releases:** watches the artists of a playlist and suggests (or adds) songs that fit.
 - **Visualizer** with WebGL styles, lyrics and themes.
 
-Read the full guide in [English](docs/GUIDE.md) or [German](docs/ANLEITUNG.md).
+Read the [full guide](docs/GUIDE.md).
 
 ## How the planner chooses a transition
 
@@ -57,7 +59,7 @@ npm test          # syntax, build is up to date, planner with synthetic songs
 npm run package   # dist/Playlist-Mixer.zip
 ```
 
-The files in `src/` are slices of one function, joined in file name order. Edit them, not `playlistMixer.js`. To try a change, build, package, unpack the ZIP and run `Installieren.cmd`.
+The files in `src/` are slices of one function, joined in file name order. Edit them, not `playlistMixer.js`. To try a change, build, package, unpack the ZIP and run `Install.cmd`.
 
 | Folder | What's inside |
 | --- | --- |
@@ -68,13 +70,8 @@ The files in `src/` are slices of one function, joined in file name order. Edit 
 
 ## Known limits
 
-- The user interface is in German.
 - It uses internal Spotify interfaces and can break after a Spotify update.
 - Beatmatching only works up to about 8 % tempo difference.
-
-## Installation auf Deutsch
-
-`Playlist-Mixer.zip` aus dem [neuesten Release](https://github.com/clean09/playlist-mixer-spotify/releases/latest) laden, entpacken und `Installieren.cmd` doppelklicken. Du brauchst Windows, die Spotify-Desktop-Version von spotify.com (nicht aus dem Microsoft Store) und für gemixte Playlists Premium. Spicetify richtet das Skript auf Nachfrage selbst ein. Entfernen mit `Deinstallieren.cmd`.
 
 ## Contribute
 

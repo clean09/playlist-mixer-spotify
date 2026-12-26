@@ -1,5 +1,5 @@
-// Seite "Playlist Mixer" in der linken Leiste von Spotify.
-// Die eigentliche Oberfläche kommt aus der Erweiterung playlistMixer.js (window.PlaylistMixer).
+// The "Playlist Mixer" page in Spotify's left sidebar.
+// The interface itself comes from the extension playlistMixer.js (window.PlaylistMixer).
 function render() {
   return Spicetify.React.createElement(PlaylistMixerPage, null);
 }

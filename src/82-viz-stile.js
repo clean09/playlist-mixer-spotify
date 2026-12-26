@@ -1,14 +1,14 @@
   // ---------------------------------------------------------------------------
   // Weitere Visualizer-Stile (je ein eigener Shader)
   // ---------------------------------------------------------------------------
-  const VIZ_STYLES = { neon: "Neon · Auto", neonr: "Neon · Röhren", neong: "Neon · Laser-Gitter", neonz: "Neon · Zeichen", neonk: "Neon · Kreise", lava: "Lava", regen: "Regen am Fenster", glut: "Glut-Wellen", feuer: "Feuer", retro: "Retro-Equalizer", mosaik: "Cover-Mosaik", wirbel: "Sternwirbel", strahlen: "Lichtsturm", netz: "Sternennetz", oszi: "Ring-Oszilloskop", spektrum: "Spektrum", tunnel: "Neon-Tunnel", horizont: "Horizont", traum: "Traum", skulptur: "Chrom-Skulptur", "3d": "3D-Räume" };
+  const VIZ_STYLES = { neon: "Neon · Auto", neonr: "Neon · Tubes", neong: "Neon · Laser grid", neonz: "Neon · Signs", neonk: "Neon · Circles", lava: "Lava", regen: "Rain on the window", glut: "Ember waves", feuer: "Fire", retro: "Retro equalizer", mosaik: "Cover mosaic", wirbel: "Star whirl", strahlen: "Light storm", netz: "Star network", oszi: "Ring oscilloscope", spektrum: "Spectrum", tunnel: "Neon tunnel", horizont: "Horizon", traum: "Dream", skulptur: "Chrome sculpture", "3d": "3D rooms" };
   // Nur flache Stile kommen in die Auto-Auswahl, in den Stilwechsel bei Drops und als Ziel bei Übergängen (Skulptur und 3D nur manuell)
   const NEON_VARS = ["neonr", "neong", "neonz", "neonk"]; // "Neon · Auto" wählt pro Song eine Variante aus dem Seed
   const isNeon = (st) => st === "neon" || NEON_VARS.includes(st);
   const VIZ_AUTO_STYLES = ["neon", "lava", "regen", "glut", "feuer", "retro", "mosaik", "wirbel", "strahlen", "netz", "oszi", "spektrum", "tunnel", "horizont", "traum"];
   // Gruppen im Stil-Menü
-  const VIZ_GROUPS = [["Neon", ["neon", "neonr", "neong", "neonz", "neonk"]], ["Stimmung", ["lava", "regen", "glut", "feuer", "mosaik"]], ["Licht & Partikel", ["wirbel", "strahlen", "netz"]],
-    ["Signal", ["oszi", "spektrum", "retro"]], ["Reise", ["tunnel", "horizont"]], ["Traum", ["traum"]], ["Experimentell", ["skulptur", "3d"]]];
+  const VIZ_GROUPS = [["Neon", ["neon", "neonr", "neong", "neonz", "neonk"]], ["Mood", ["lava", "regen", "glut", "feuer", "mosaik"]], ["Light & particles", ["wirbel", "strahlen", "netz"]],
+    ["Signal", ["oszi", "spektrum", "retro"]], ["Journey", ["tunnel", "horizont"]], ["Dream", ["traum"]], ["Experimental", ["skulptur", "3d"]]];
   // trail = Länge der Bewegungsspur, warp/zoom/rot/hue = Rückkopplung, kal = Kaleidoskop erlaubt, overlay = Linien/Effekte darüber,
   // maxW = höchste Rechenbreite in Pixeln (Regen in voller Auflösung bis 4K)
   const STYLE_CFG = {
@@ -691,7 +691,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
     if (!L[st]) delete L[st];
     store("vizLikes", L);
     const v = L[st] || 0, name = VIZ_STYLES[st] || st;
-    vizToast(delta > 0 ? `${name} · öfter (${v > 0 ? "+" : ""}${v})` : v <= -3 ? `${name} · kommt nicht mehr von selbst` : `${name} · seltener (${v})`);
+    vizToast(delta > 0 ? `${name} · more often (${v > 0 ? "+" : ""}${v})` : v <= -3 ? `${name} · no longer picked automatically` : `${name} · less often (${v})`);
     if (delta < 0 && viz.styleChoice === "auto" && !viz.xf && !viz.ghost) vizStartXf(vizAltStyle(st), 1.2);
   }
   // anderer, passender Stil (für den Wechsel bei Drops)

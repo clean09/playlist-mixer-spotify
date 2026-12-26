@@ -1,6 +1,6 @@
 {
   "name": "Playlist Mixer",
-  "description": "Builds playlists, puts them in a good order and writes DJ-style transitions into Spotify's own Mix. With visualizer. Interface in German, mixed playlists need Premium.",
+  "description": "Builds playlists, puts them in a good order and writes DJ-style transitions into Spotify's own Mix. With visualizer. Mixed playlists need Premium.",
   "preview": "docs/preview.png",
   "main": "playlistMixer.js",
   "readme": "README.md",

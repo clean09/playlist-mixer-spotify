@@ -1,5 +1,5 @@
-﻿# Playlist Mixer – Installation (am einfachsten per Doppelklick auf "Installieren.cmd")
-# Spotifys Aussehen bleibt unverändert; es kommen nur die Mixer-Funktionen und der Visualizer dazu.
+﻿# Playlist Mixer: installation (easiest: double-click "Install.cmd")
+# Spotify keeps its look; only the mixer features and the visualizer are added.
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
 
@@ -7,25 +7,25 @@ function Say($t, $c = "Gray") { Write-Host $t -ForegroundColor $c }
 function Stop-Install($t) { Say ""; Say $t Red; Say ""; exit 1 }
 
 Say ""
-Say "  Playlist Mixer für Spotify – Installation" Cyan
+Say "  Playlist Mixer for Spotify - Installation" Cyan
 Say "  ------------------------------------------" Cyan
 Say ""
 
-# 1) Spotify: nur die Desktop-Version von spotify.com funktioniert (nicht die aus dem Microsoft Store)
+# 1) Spotify: only the desktop version from spotify.com works (not the one from the Microsoft Store)
 $desktop = Test-Path (Join-Path $env:APPDATA "Spotify\Spotify.exe")
 $store = Get-AppxPackage -Name "SpotifyAB.SpotifyMusic" -ErrorAction SilentlyContinue
 if (-not $desktop) {
     if ($store) {
-        Stop-Install ("Du hast die Spotify-Version aus dem Microsoft Store – damit gehen keine Erweiterungen.`n" +
-            "Bitte diese Version deinstallieren, Spotify von https://www.spotify.com/download installieren,`n" +
-            "einmal starten und anmelden – dann diese Installation nochmal starten.")
+        Stop-Install ("You have the Spotify version from the Microsoft Store. It does not support extensions.`n" +
+            "Please uninstall it, install Spotify from https://www.spotify.com/download,`n" +
+            "open it once and sign in, then run this installation again.")
     }
-    Stop-Install ("Spotify wurde nicht gefunden. Bitte Spotify von https://www.spotify.com/download installieren,`n" +
-        "einmal starten und anmelden – dann diese Installation nochmal starten.")
+    Stop-Install ("Spotify was not found. Please install Spotify from https://www.spotify.com/download,`n" +
+        "open it once and sign in, then run this installation again.")
 }
-Say "[1/3] Spotify gefunden." Green
+Say "[1/3] Spotify found." Green
 
-# 2) Spicetify (Werkzeug zum Einbinden von Spotify-Erweiterungen, https://spicetify.app)
+# 2) Spicetify (the tool that loads Spotify extensions, https://spicetify.app)
 function Find-Spicetify {
     $c = Get-Command spicetify -ErrorAction SilentlyContinue
     if ($c) { return $c.Source }
@@ -36,17 +36,17 @@ function Find-Spicetify {
 $sp = Find-Spicetify
 if (-not $sp) {
     Say ""
-    Say "Für Erweiterungen wird Spicetify gebraucht (kostenlos, Open Source, https://spicetify.app)." Yellow
-    $a = Read-Host "Spicetify jetzt installieren? (j/n)"
-    if ($a -notmatch '^[jJyY]') { Stop-Install "Abgebrochen – ohne Spicetify geht es nicht." }
-    Say "Spicetify wird installiert ... (Frage nach dem 'Marketplace' kannst du mit n beantworten)" Yellow
+    Say "Extensions need Spicetify (free, open source, https://spicetify.app)." Yellow
+    $a = Read-Host "Install Spicetify now? (y/n)"
+    if ($a -notmatch '^[jJyY]') { Stop-Install "Cancelled. It does not work without Spicetify." }
+    Say "Installing Spicetify ... (you can answer the question about the 'Marketplace' with n)" Yellow
     Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/spicetify/cli/main/install.ps1" | Invoke-Expression
     $sp = Find-Spicetify
-    if (-not $sp) { Stop-Install "Spicetify konnte nicht installiert werden. Bitte https://spicetify.app → Installation von Hand ausführen." }
+    if (-not $sp) { Stop-Install "Spicetify could not be installed. Please install it by hand, see https://spicetify.app" }
 }
-Say "[2/3] Spicetify bereit." Green
+Say "[2/3] Spicetify is ready." Green
 
-# 3) Erweiterung und eigene Seite "Playlist Mixer" einspielen
+# 3) Copy the extension and its "Playlist Mixer" page
 $cfgDir = Split-Path (& $sp -c)
 $extDir = Join-Path $cfgDir "Extensions"
 $appDir = Join-Path $cfgDir "CustomApps\playlist-mixer"
@@ -54,27 +54,27 @@ New-Item -ItemType Directory -Force $extDir, $appDir | Out-Null
 Copy-Item (Join-Path $here "playlistMixer.js") $extDir -Force
 Copy-Item (Join-Path $here "CustomApps\playlist-mixer\*") $appDir -Force
 
-# Spicetify schreibt Fortschritt nach stderr – das soll das Skript nicht abbrechen
+# Spicetify writes its progress to stderr, which must not stop this script
 $ErrorActionPreference = "Continue"
 & $sp config extensions playlistMixer.js 2>&1 | Out-Null
 & $sp config custom_apps playlist-mixer 2>&1 | Out-Null
 
-Say "[3/3] Spotify wird angepasst und neu gestartet ..." Green
+Say "[3/3] Applying the changes and restarting Spotify ..." Green
 $out = & $sp apply 2>&1 | Out-String
 if ($out -match "backup apply") {
-    # erste Nutzung oder Spotify wurde aktualisiert: Sicherung anlegen und anwenden
+    # first use, or Spotify was updated: create a backup, then apply
     $out = & $sp backup apply 2>&1 | Out-String
 }
 if ($out -match "(?m)^\s*error\s") {
     Say $out
-    Stop-Install ("Anwenden fehlgeschlagen (Meldungen oben). Häufige Ursache: Spotify wurde noch nie gestartet/angemeldet.`n" +
-        "Spotify einmal öffnen, anmelden, schließen – dann nochmal installieren.")
+    Stop-Install ("Applying the changes failed (see the messages above). Common cause: Spotify was never opened or signed in.`n" +
+        "Open Spotify once, sign in, close it, then install again.")
 }
 
 Say ""
-Say "Fertig! Spotify startet neu." Green
-Say "  • Linke Leiste: 'Playlist Mixer'"
-Say "  • Rechtsklick auf Playlists/Songs/Künstler: 'Playlist Mixer'"
-Say "  • Visualizer: Balken-Symbol unten rechts in der Wiedergabeleiste"
-Say "Mehr dazu in ANLEITUNG.md. Nach Spotify-Updates einfach nochmal 'Installieren.cmd' starten."
+Say "Done! Spotify is restarting." Green
+Say "  • Left sidebar: 'Playlist Mixer'"
+Say "  • Right-click playlists, songs or artists: 'Playlist Mixer'"
+Say "  • Visualizer: bar icon at the bottom right of the playback bar"
+Say "More in GUIDE.md. After a Spotify update, just run 'Install.cmd' again."
 Say ""

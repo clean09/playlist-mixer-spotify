@@ -32,7 +32,7 @@ You do not need Spotify to work on the planner, the tests or the documentation. 
 | `tools/build.mjs`, `tools/package.mjs` | Build script and release ZIP script |
 | `test/mixer.test.mjs` | Tests (`node --test`) |
 | `install.ps1`, `uninstall.ps1`, `*.cmd` | Windows installer scripts |
-| `docs/ANLEITUNG.md` | User guide (German) |
+| `docs/GUIDE.md` | User guide |
 
 ## Build and test
 
@@ -44,7 +44,7 @@ npm run package   # dist/Playlist-Mixer.zip (dist/ is ignored by git)
 
 If you change anything in `src/`, run `npm run build` and commit the new `playlistMixer.js` as well. The test "playlistMixer.js passt zu src/" fails when they differ.
 
-To test a change in Spotify: build, package, unpack the ZIP and run `Installieren.cmd`.
+To test a change in Spotify: build, package, unpack the ZIP and run `Install.cmd`.
 
 ## Pull requests
 
@@ -52,7 +52,8 @@ To test a change in Spotify: build, package, unpack the ZIP and run `Installiere
 - Add or update a test when the change can be tested without Spotify (see `test/mixer.test.mjs` for how synthetic songs are created).
 - `npm test` must pass. GitHub runs it on Linux and Windows.
 - Describe what you changed and how you checked it. For visible changes, add a screenshot.
-- The app is in German at the moment. Keep user-facing texts in the style that is already there; code comments and the pull request can be in English or German.
+- The app is in English. Write user-facing texts, new code comments and the pull request in English. Many older code comments are still in German; you don't need to translate them.
+- Never look for one of Spotify's own buttons by its English label only. Spotify translates them. Use `spotifyLabels()` in `src/60-mix-ansicht.js`.
 - Line endings are set in `.gitattributes` (LF, except `.cmd` and `.ps1`, which use CRLF). Do not change them.
 
 ## Using AI tools

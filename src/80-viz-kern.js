@@ -4,27 +4,27 @@
   // Farben aus Stimmung, Thema und Cover.
   // ---------------------------------------------------------------------------
   const VIZ_SCENES = ["crystal", "tunnel", "gyroid", "blob", "terrain", "rings"];
-  const VIZ_SCENE_NAMES = { crystal: "Kristall", tunnel: "Röhrenflug", gyroid: "Gyroid", blob: "Morph", terrain: "Klanglandschaft", rings: "Neon-Ringe" };
+  const VIZ_SCENE_NAMES = { crystal: "Crystal", tunnel: "Tube flight", gyroid: "Gyroid", blob: "Morph", terrain: "Sound landscape", rings: "Neon rings" };
   const VIZ_CALM_SCENES = ["gyroid", "blob", "terrain", "rings"];
-  const VIZ_MODES = { full: "Voll", calm: "Ruhig", dock: "Leiste unten" };
+  const VIZ_MODES = { full: "Full", calm: "Calm", dock: "Bottom bar" };
   // Themen: Farbstimmung (hues, wird mit den Coverfarben gemischt), flache Stil-Pools (styles), Wörter für die Erkennung
   // und eine eigene flache Effekt-Ebene (siehe FS_THEME)
   const VIZ_THEMES = {
-    herbst: { label: "Herbst", hues: [24, 36, 10, 48], scenes: ["gyroid", "blob"], styles: ["feuer", "glut", "lava", "mosaik"], words: ["herbst", "autumn", "fall", "oktober", "october", "november", "laub", "leaves", "blätter", "cozy", "kürbis", "pumpkin"] },
+    herbst: { label: "Autumn", hues: [24, 36, 10, 48], scenes: ["gyroid", "blob"], styles: ["feuer", "glut", "lava", "mosaik"], words: ["herbst", "autumn", "fall", "oktober", "october", "november", "laub", "leaves", "blätter", "cozy", "kürbis", "pumpkin"] },
     winter: { label: "Winter", hues: [205, 215, 190, 235], scenes: ["crystal", "terrain"], styles: ["regen", "lava", "mosaik", "neon"], words: ["winter", "schnee", "snow", "weihnacht", "christmas", "xmas", "dezember", "december", "frost", "ice", "eis", "kalt", "cold", "snowflake", "schneeflocke"] },
-    sommer: { label: "Sommer", hues: [42, 28, 178, 190], scenes: ["blob", "tunnel"], styles: ["lava", "glut", "feuer", "mosaik"], words: ["sommer", "summer", "strand", "beach", "sun", "sonne", "sonnenschein", "urlaub", "vacation", "juli", "august", "tropical", "pool", "holiday"] },
-    fruehling: { label: "Frühling", hues: [335, 95, 310, 55], scenes: ["blob", "gyroid"], styles: ["lava", "mosaik", "neon", "regen"], words: ["frühling", "fruehling", "spring", "blumen", "flower", "flowers", "blüte", "bloom", "april", "mai", "blossom", "petal"] },
-    nacht: { label: "Nacht", hues: [238, 262, 215, 285], scenes: ["tunnel", "terrain"], styles: ["neon", "regen", "glut", "retro"], words: ["nacht", "night", "midnight", "mitternacht", "moon", "mond", "moonlight", "stars", "sterne", "late", "dunkel", "dark", "insomnia", "nachts", "tonight", "darkwave"] },
-    regen: { label: "Regen", hues: [212, 200, 228, 190], scenes: ["gyroid", "terrain"], styles: ["regen", "glut", "lava"], words: ["regen", "rain", "sad", "traurig", "tränen", "tears", "grau", "grey", "storm", "sturm", "lonely", "einsam", "raindrop", "tropfen"] },
+    sommer: { label: "Summer", hues: [42, 28, 178, 190], scenes: ["blob", "tunnel"], styles: ["lava", "glut", "feuer", "mosaik"], words: ["sommer", "summer", "strand", "beach", "sun", "sonne", "sonnenschein", "urlaub", "vacation", "juli", "august", "tropical", "pool", "holiday"] },
+    fruehling: { label: "Spring", hues: [335, 95, 310, 55], scenes: ["blob", "gyroid"], styles: ["lava", "mosaik", "neon", "regen"], words: ["frühling", "fruehling", "spring", "blumen", "flower", "flowers", "blüte", "bloom", "april", "mai", "blossom", "petal"] },
+    nacht: { label: "Night", hues: [238, 262, 215, 285], scenes: ["tunnel", "terrain"], styles: ["neon", "regen", "glut", "retro"], words: ["nacht", "night", "midnight", "mitternacht", "moon", "mond", "moonlight", "stars", "sterne", "late", "dunkel", "dark", "insomnia", "nachts", "tonight", "darkwave"] },
+    regen: { label: "Rain", hues: [212, 200, 228, 190], scenes: ["gyroid", "terrain"], styles: ["regen", "glut", "lava"], words: ["regen", "rain", "sad", "traurig", "tränen", "tears", "grau", "grey", "storm", "sturm", "lonely", "einsam", "raindrop", "tropfen"] },
     party: { label: "Party", hues: [300, 185, 330, 200], scenes: ["tunnel", "rings"], styles: ["neon", "retro", "mosaik", "feuer"], words: ["party", "club", "rave", "techno", "house", "dance", "turn up", "hype", "workout", "gym", "banger", "festival", "edm", "tanzen", "feiern"] },
-    liebe: { label: "Liebe", hues: [342, 352, 320, 12], scenes: ["blob", "rings"], styles: ["lava", "mosaik", "glut", "regen"], words: ["liebe", "love", "herz", "heart", "valentin", "crush", "romance", "kiss", "baby", "küssen", "verliebt"] },
+    liebe: { label: "Love", hues: [342, 352, 320, 12], scenes: ["blob", "rings"], styles: ["lava", "mosaik", "glut", "regen"], words: ["liebe", "love", "herz", "heart", "valentin", "crush", "romance", "kiss", "baby", "küssen", "verliebt"] },
     chill: { label: "Chill", hues: [165, 195, 140, 38], scenes: ["gyroid", "blob"], styles: ["lava", "regen", "glut", "mosaik"], words: ["chill", "lofi", "lo-fi", "relax", "sleep", "schlaf", "study", "focus", "calm", "acoustic", "morning", "sunday", "ambient", "entspannt"] },
-    meer: { label: "Meer", hues: [195, 185, 210, 170], scenes: ["blob", "terrain"], styles: ["regen", "lava", "glut", "mosaik"], words: ["meer", "ocean", "sea", "ozean", "wellen", "waves", "tide", "ebbe", "flut", "anker", "anchor", "sail", "segel", "island", "insel", "tauchen", "diver", "küste", "coast", "surf"] },
-    stadt: { label: "Stadt", hues: [290, 190, 330, 45], scenes: ["tunnel", "rings"], styles: ["neon", "retro", "mosaik", "glut"], words: ["city", "stadt", "urban", "street", "straße", "strasse", "downtown", "taxi", "metro", "berlin", "hood", "block", "highway", "autobahn", "traffic", "skyline", "hip hop", "rap", "trap", "drill"] },
-    wald: { label: "Wald", hues: [120, 95, 150, 60], scenes: ["gyroid", "blob"], styles: ["lava", "regen", "glut", "mosaik"], words: ["wald", "forest", "tree", "baum", "bäume", "nature", "natur", "wolf", "moos", "fox", "fuchs", "pine", "wild", "mountain", "berg", "camp", "folk", "country"] },
-    weltraum: { label: "Weltraum", hues: [265, 300, 225, 185], scenes: ["tunnel", "crystal"], styles: ["neon", "glut", "lava", "mosaik"], words: ["space", "weltall", "galaxy", "galaxie", "planet", "orbit", "astronaut", "rocket", "rakete", "cosmos", "kosmos", "universe", "universum", "mars", "alien", "moonwalk", "starship"] },
-    wut: { label: "Wut & Feuer", hues: [8, 22, 0, 40], scenes: ["crystal", "tunnel"], styles: ["feuer", "glut", "neon", "retro"], words: ["feuer", "fire", "flame", "flamme", "burn", "brenn", "rage", "wut", "angry", "hass", "hate", "inferno", "hölle", "hell", "devil", "teufel", "glut", "furious", "metal"] },
-    retro: { label: "Retro 80er", hues: [320, 45, 275, 190], scenes: ["tunnel", "rings"], styles: ["retro", "neon", "mosaik", "glut"], words: ["80s", "80er", "retro", "synthwave", "vhs", "arcade", "cassette", "kassette", "1984", "disco", "funk", "miami", "vaporwave", "pixel", "newwave", "eighties"] },
+    meer: { label: "Sea", hues: [195, 185, 210, 170], scenes: ["blob", "terrain"], styles: ["regen", "lava", "glut", "mosaik"], words: ["meer", "ocean", "sea", "ozean", "wellen", "waves", "tide", "ebbe", "flut", "anker", "anchor", "sail", "segel", "island", "insel", "tauchen", "diver", "küste", "coast", "surf"] },
+    stadt: { label: "City", hues: [290, 190, 330, 45], scenes: ["tunnel", "rings"], styles: ["neon", "retro", "mosaik", "glut"], words: ["city", "stadt", "urban", "street", "straße", "strasse", "downtown", "taxi", "metro", "berlin", "hood", "block", "highway", "autobahn", "traffic", "skyline", "hip hop", "rap", "trap", "drill"] },
+    wald: { label: "Forest", hues: [120, 95, 150, 60], scenes: ["gyroid", "blob"], styles: ["lava", "regen", "glut", "mosaik"], words: ["wald", "forest", "tree", "baum", "bäume", "nature", "natur", "wolf", "moos", "fox", "fuchs", "pine", "wild", "mountain", "berg", "camp", "folk", "country"] },
+    weltraum: { label: "Space", hues: [265, 300, 225, 185], scenes: ["tunnel", "crystal"], styles: ["neon", "glut", "lava", "mosaik"], words: ["space", "weltall", "galaxy", "galaxie", "planet", "orbit", "astronaut", "rocket", "rakete", "cosmos", "kosmos", "universe", "universum", "mars", "alien", "moonwalk", "starship"] },
+    wut: { label: "Rage & fire", hues: [8, 22, 0, 40], scenes: ["crystal", "tunnel"], styles: ["feuer", "glut", "neon", "retro"], words: ["feuer", "fire", "flame", "flamme", "burn", "brenn", "rage", "wut", "angry", "hass", "hate", "inferno", "hölle", "hell", "devil", "teufel", "glut", "furious", "metal"] },
+    retro: { label: "Retro 80s", hues: [320, 45, 275, 190], scenes: ["tunnel", "rings"], styles: ["retro", "neon", "mosaik", "glut"], words: ["80s", "80er", "retro", "synthwave", "vhs", "arcade", "cassette", "kassette", "1984", "disco", "funk", "miami", "vaporwave", "pixel", "newwave", "eighties"] },
   };
   const VIZ_THEME_KEYS = Object.keys(VIZ_THEMES);
 
@@ -88,9 +88,9 @@
   }
   function vizMoodWords(f) {
     if (!f?.known) return [];
-    const w = [f.energy > 0.72 ? "energiegeladen" : f.energy < 0.38 ? "ruhig" : "lebendig", f.valence > 0.62 ? "fröhlich" : f.valence < 0.35 ? "melancholisch" : "nachdenklich"];
-    if (f.dance > 0.72) w.push("tanzbar");
-    if (f.acoustic > 0.6) w.push("akustisch");
+    const w = [f.energy > 0.72 ? "energetic" : f.energy < 0.38 ? "calm" : "lively", f.valence > 0.62 ? "cheerful" : f.valence < 0.35 ? "melancholic" : "thoughtful"];
+    if (f.dance > 0.72) w.push("danceable");
+    if (f.acoustic > 0.6) w.push("acoustic");
     return w;
   }
 

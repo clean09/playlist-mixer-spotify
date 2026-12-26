@@ -51,7 +51,7 @@
       ...seedArtists.map((a) =>
         safe(async () => {
           const info = await artistInfo(a.uri);
-          info.top.forEach((t) => addSeed(t, 2.5, "Künstler"));
+          info.top.forEach((t) => addSeed(t, 2.5, "Artist"));
           if (a.want > 0) {
             const key = a.name.toLowerCase();
             const have = new Set(info.top.map((t) => t.uri));
@@ -59,12 +59,12 @@
             rs.filter(Boolean).forEach((r) => r.tracks.forEach((t) => {
               if (have.has(t.uri) || !t.artists.some((x) => (x.name || "").toLowerCase() === key)) return;
               have.add(t.uri);
-              addSeed(t, 3, `Mehr von ${a.name}`);
+              addSeed(t, 3, `More from ${a.name}`);
             }));
           }
           info.related.forEach((r) => r.name && sphere.add(r.name.toLowerCase()));
           const rel = await Promise.all(info.related.slice(0, 8).map((r) => artistInfo(r.uri)));
-          rel.forEach((ri, k) => ri.top.slice(0, 4).forEach((t) => addSeed(t, 2, `Ähnlich: ${info.related[k].name}`)));
+          rel.forEach((ri, k) => ri.top.slice(0, 4).forEach((t) => addSeed(t, 2, `Similar: ${info.related[k].name}`)));
         })
       ),
     ]);
@@ -82,7 +82,7 @@
           if (uniq.has(t.uri)) return;
           uniq.add(t.uri);
           addTheme(t, 1, true);
-          if (hasSeeds && inSphere(t)) addSeed(t, 1.5, "Thema + Künstler");
+          if (hasSeeds && inSphere(t)) addSeed(t, 1.5, "Theme + artist");
         });
       });
       // Thema + Vorlage-Künstler kombiniert (nur Playlists, die wirklich zum Umfeld passen)
@@ -91,7 +91,7 @@
           safe(async () => {
             const r = await search(`${theme} ${a.name}`, 12);
             const ls = await Promise.all(r.playlists.slice(0, 3).map((p) => playlistTracks(p.uri, 80)));
-            ls.filter((ts) => ts.some(inSphere)).forEach((ts) => ts.forEach((t) => { addSeed(t, 2, "Thema + Künstler"); addTheme(t, 0.5, false); }));
+            ls.filter((ts) => ts.some(inSphere)).forEach((ts) => ts.forEach((t) => { addSeed(t, 2, "Theme + artist"); addTheme(t, 0.5, false); }));
           })
         )
       );

@@ -1,7 +1,7 @@
 // NAME: Playlist Mixer
-// DESCRIPTION: Erstellt Playlists zu einem Thema (mit Song-/Künstler-Vorlagen), lässt dich jeden Vorschlag
-//              annehmen oder ablehnen, sortiert sie wie ein DJ und schreibt die Übergänge direkt in Spotifys Mix.
-//              Lernt aus echten Mix-Übergängen (deinen eigenen und gespeicherten Mixen).
+// DESCRIPTION: Creates playlists for a theme (with songs and artists as examples), lets you accept or reject every
+//              suggestion, orders them like a DJ and writes the transitions straight into Spotify's Mix.
+//              Learns from real mix transitions (your own and saved mixes).
 // VERSION: 2.0
 
 (function PlaylistMixer() {
@@ -47,7 +47,7 @@
   };
 
   // bricht nach ms ab (Spotify antwortet direkt nach Änderungen manchmal sehr langsam)
-  const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("Zeitüberschreitung")), ms))]);
+  const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out")), ms))]);
 
   // Anfrage an Spotifys interne Dienste (CosmosAsync gibt es in neueren Spotify-Versionen nicht mehr)
   async function spGet(url, headers = {}) {
@@ -150,7 +150,7 @@
       if (!d?.uri) continue;
       if (item.__typename === "ArtistResponseWrapper")
         out.artists.push({
-          type: "artist", uri: d.uri, id: idOf(d.uri), name: d.profile?.name, sub: "Künstler",
+          type: "artist", uri: d.uri, id: idOf(d.uri), name: d.profile?.name, sub: "Artist",
           image: d.visuals?.avatarImage?.sources?.slice().sort((a, b) => (a.width || 0) - (b.width || 0))[0]?.url || "",
         });
       else if (item.__typename === "TrackResponseWrapper") {

@@ -2,9 +2,9 @@
   // Vorschläge mit mehr Abwechslung: neue Künstler, andere Sprachen/Länder
   // ---------------------------------------------------------------------------
   const SUGG_MODES = {
-    similar: "Ähnlich wie die Playlist",
-    newartists: "Neue Künstler, gleicher Stil",
-    otherlang: "Andere Sprachen/Länder, gleicher Stil",
+    similar: "Similar to the playlist",
+    newartists: "New artists, same style",
+    otherlang: "Other languages/countries, same style",
   };
   // Künstler aus dem "Umfeld" der Playlist: ähnliche Künstler und deren ähnliche Künstler
   async function relatedCircle(topArtists, perArtist = 8, second = 5) {
@@ -19,7 +19,7 @@
 
   // Genre aus den Playlists ablesen, in denen die Künstler entdeckt werden, und dasselbe Genre in anderen Sprachen suchen
   const LANG_OF = { DE: "de", AT: "de", CH: "de", FR: "fr", BE: "fr", GB: "en", US: "en", CA: "en", AU: "en", IE: "en", IT: "it", ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", TR: "tr", NL: "nl", PL: "pl", BR: "pt", PT: "pt", SE: "sv", NO: "no", DK: "da", RU: "ru", GR: "el", RO: "ro", MA: "ar", DZ: "ar", EG: "ar", JP: "ja", KR: "ko" };
-  const LANG_NAME = { de: "Deutsch", fr: "Französisch", en: "Englisch", it: "Italienisch", es: "Spanisch", tr: "Türkisch", nl: "Niederländisch", pl: "Polnisch", pt: "Portugiesisch", ko: "Koreanisch", ja: "Japanisch" };
+  const LANG_NAME = { de: "German", fr: "French", en: "English", it: "Italian", es: "Spanish", tr: "Turkish", nl: "Dutch", pl: "Polish", pt: "Portuguese", ko: "Korean", ja: "Japanese" };
   const GENRES = [
     [/rap|hip ?hop|trap|drill|modus mio|straße|street/i, "rap"],
     [/r&b|rnb|soul/i, "rnb"],
@@ -100,7 +100,7 @@
       pick.forEach((a, k) =>
         infos[k].top.slice(0, 4).forEach((t) => {
           if (inPl.has(t.uri) || seen.has(t.uri) || cands.some((c) => c.track.uri === t.uri)) return;
-          cands.push({ track: t, score: a.hop === 1 ? 1.5 : 1, reasons: new Set([`neu · ähnlich wie ${a.via}`]) });
+          cands.push({ track: t, score: a.hop === 1 ? 1.5 : 1, reasons: new Set([`new · similar to${a.via}`]) });
         })
       );
     }

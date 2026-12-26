@@ -2,32 +2,32 @@
   // Vorlagen (Presets) von Spotifys Mix
   // ---------------------------------------------------------------------------
   const PRESETS = {
-    2: "Überblendung (Blend)",
-    4: "Fließend (Melt)",
-    17: "Welle (Wave)",
-    1: "Ausblende (Fade)",
-    3: "Einblende (Rise)",
-    21: "Anstieg (Surge)",
-    11: "Harter Übergang (Slam)",
-    20: "Auflösen (Dissolve)",
-    22: "Nachglühen (Afterglow)",
-    10: "Filter ein und aus",
-    19: "Tiefpass ein und aus",
-    8: "Filter-Ausblende",
+    2: "Blend",
+    4: "Melt",
+    17: "Wave",
+    1: "Fade",
+    3: "Rise",
+    21: "Surge",
+    11: "Slam",
+    20: "Dissolve",
+    22: "Afterglow",
+    10: "Filter in and out",
+    19: "Low-pass in and out",
+    8: "Filter fade-out",
   };
   const MORE_PRESETS = {
-    5: "Bass-Wechsel + Filter aus",
-    6: "Bass-Wechsel + Echo",
-    7: "Bass- und Mitten-Wechsel",
-    9: "Filter-Einblende",
-    12: "Hall-Schnitt",
-    13: "Riser-Schnitt",
-    14: "Hall + Riser-Schnitt",
-    15: "Echo-Schnitt",
-    16: "Bass-Wechsel am Ende",
-    18: "Bass-Wechsel + Tiefpass aus",
+    5: "Bass swap + filter out",
+    6: "Bass swap + echo",
+    7: "Bass and mid swap",
+    9: "Filter fade-in",
+    12: "Reverb cut",
+    13: "Riser cut",
+    14: "Reverb + riser cut",
+    15: "Echo cut",
+    16: "Bass swap at the end",
+    18: "Bass swap + low-pass out",
   };
-  const presetName = (id) => PRESETS[id] || MORE_PRESETS[id] || `Vorlage #${id}`;
+  const presetName = (id) => PRESETS[id] || MORE_PRESETS[id] || `Preset #${id}`;
   const BEAT_PRESETS = [2, 4, 17, 3, 21, 22, 10, 19, 13, 6, 7, 16, 15, 18];
   const NOBEAT_PRESETS = [1, 20, 11, 8, 22, 15, 12, 13, 14, 9];
   // Lautstärke folgt dem Gesang: singt ein Song allein, wird er kurz lauter und der andere leiser.
@@ -115,19 +115,19 @@
     const po = p.presetObj?.id === p.presetId ? p.presetObj : null;
     const st = await volumeStyleFor(p.presetId, po?.volumeStyleOverride?.id);
     const outC = po?.volumeOutCurveOverride || st?.fadeOutCurves, inC = po?.volumeInCurveOverride || st?.fadeInCurves;
-    try { return shapeVolume(outC, inC, p.cand, A, B); } catch (e) { console.warn("[PMX] Lautstärkekurve", e); return null; }
+    try { return shapeVolume(outC, inC, p.cand, A, B); } catch (e) { console.warn("[PMX] Volume curve", e); return null; }
   }
 
   // kurze Erklärung zu besonderen Übergängen (Vorlage + Situation)
   function specialNote(p) {
     const c = p.cand;
     if (!c) return "";
-    if (p.presetId === 13 && c.dropHit) return p.beat ? "✦ Drop-Landung: Spannung baut sich auf, der neue Song setzt genau im Drop ein" : "✦ Riser-Schnitt direkt in den Drop des neuen Songs";
-    return { 15: "✦ Echo-Schnitt: der alte Song friert als Echo ein, der neue startet kraftvoll", 12: "✦ Hall-Abgang in den ruhigeren Song",
-      14: "✦ Hall und Riser: der alte Song verhallt, Spannung baut sich auf, dann setzt der neue ein",
-      6: "✦ Bass-Wechsel mit Echo – kaschiert den Satzschnitt", 7: "✦ Bass und Mitten wechseln getrennt – die Tonarten reiben sich nicht",
-      16: "✦ Der Bass des neuen Songs setzt erst am Ende ein", 18: "✦ Refrain läuft weiter, der neue Song übernimmt mit dem Bass",
-      9: "✦ Filter-Einblende in ein leises Intro" }[p.presetId] || "";
+    if (p.presetId === 13 && c.dropHit) return p.beat ? "✦ Drop landing: tension builds up and the new song comes in right on the drop" : "✦ Riser cut straight into the drop of the new song";
+    return { 15: "✦ Echo cut: the old song freezes into an echo, the new one starts with full force", 12: "✦ Reverb exit into the calmer song",
+      14: "✦ Reverb and riser: the old song fades into reverb, tension builds up, then the new one comes in",
+      6: "✦ Bass swap with echo, hides the cut in the vocal line", 7: "✦ Bass and mids swap separately, so the keys don't clash",
+      16: "✦ The bass of the new song only comes in at the end", 18: "✦ The chorus keeps going, the new song takes over with the bass",
+      9: "✦ Filter fade-in into a quiet intro" }[p.presetId] || "";
   }
 
   // ---------------------------------------------------------------------------
@@ -360,18 +360,18 @@
 
   // Effekte (auf den ausklingenden Song) und Loops – IDs aus Spotifys Mix
   const FX = {
-    0: "Kein Effekt",
-    5: "Echo ½ Beat (ausklingen)",
-    11: "Echo 1 Beat (ausklingen)",
-    4: "Echo ½ Beat (mit Schnitt)",
-    3: "Hall (ausklingen)",
-    2: "Hall (mit Schnitt)",
-    8: "Delay ½ Beat (mit Schnitt)",
+    0: "No effect",
+    5: "Echo ½ beat (fade out)",
+    11: "Echo 1 beat (fade out)",
+    4: "Echo ½ beat (with cut)",
+    3: "Reverb (fade out)",
+    2: "Reverb (with cut)",
+    8: "Delay ½ beat (with cut)",
   };
   const LOOPS = {
-    0: "Kein Loop", 2: "Loop 4 Beats", 3: "Loop 8 Beats", 4: "Loop 16 Beats", 5: "Loop-Rolle (Aufbau)",
-    32: "Phrasen-Loop (8 Takte)", 33: "Später Loop (Song läuft erst weiter)", 34: "Loop-Aufbau 16 → 2 Beats",
-    35: "Refrain-Loop (8 Takte)", 36: "Refrain-Loop (4 Takte)",
+    0: "No loop", 2: "Loop 4 beats", 3: "Loop 8 beats", 4: "Loop 16 beats", 5: "Loop roll (build-up)",
+    32: "Phrase loop (8 bars)", 33: "Late loop (song keeps playing first)", 34: "Loop build-up 16 → 2 beats",
+    35: "Chorus loop (8 bars)", 36: "Chorus loop (4 bars)",
   };
   // Ablauf eines Loops: Blöcke mit Länge in Beats, start/end = Anteil der Übergangsdauer.
   // 2–4 sind Spotifys eigene Loops; ab 32 eigene Block-Folgen (loopingOutBlocksOverride).
@@ -380,16 +380,16 @@
     3: { blocks: [{ beats: 8, start: 0, end: 1 }], cost: 0.7 },
     4: { blocks: [{ beats: 16, start: 0, end: 1 }], cost: 0.45 },
     32: { style: 4, blocks: [{ beats: 32, start: 0, end: 1 }], cost: 0.3,
-      note: "Phrasen-Loop: eine ganze 8-Takt-Phrase des alten Songs läuft unter dem neuen weiter" },
+      note: "Phrase loop: a full 8-bar phrase of the old song keeps playing under the new one" },
     33: { style: 4, blocks: [{ beats: 16, start: 0.45, end: 1 }], cost: 0.3,
-      note: "Später Loop: der alte Song läuft erst normal weiter, dann wiederholt sich seine letzte Phrase" },
+      note: "Late loop: the old song keeps playing normally at first, then its last phrase repeats" },
     34: { style: 4, build: true, cost: 0.55,
       blocks: [{ beats: 16, start: 0.15, end: 0.55 }, { beats: 8, start: 0.55, end: 0.75 }, { beats: 4, start: 0.75, end: 0.9 }, { beats: 2, start: 0.9, end: 1 }],
-      note: "Loop-Aufbau: die Wiederholung wird immer kürzer und baut Spannung auf" },
+      note: "Loop build-up: the repeat gets shorter and shorter and builds tension" },
     35: { style: 4, hook: true, blocks: [{ beats: 32, start: 0, end: 1 }], cost: 0.5,
-      note: "Refrain-Loop: der Refrain des alten Songs läuft als Loop über das Intro des neuen" },
+      note: "Chorus loop: the chorus of the old song loops over the intro of the new one" },
     36: { style: 4, hook: true, blocks: [{ beats: 16, start: 0, end: 1 }], cost: 0.6,
-      note: "Refrain-Loop: ein Stück aus dem Refrain des alten Songs läuft als Loop weiter" },
+      note: "Chorus loop: a piece of the old song's chorus keeps looping" },
   };
   const AUTO_LOOPS = [0, 4, 32, 33, 34, 35, 36];
   // Abschnitte im alten Song während des Übergangs: frei (Song läuft) oder Loop (Stück wird wiederholt)
@@ -563,17 +563,17 @@
     const L = [], add = (label, t, end, kind) => { if (t >= 0 && t <= S.dur && !L.some((x) => Math.abs(x.t - t) < 2.5 && x.end === end)) L.push({ label, t: Math.round(t * 10) / 10, end, kind }); };
     const top = (types) => S.points.filter((q) => types.includes(q.type)).sort((x, y) => y.w - x.w).slice(0, 3).sort((x, y) => x.t - y.t);
     if (side === "out") {
-      add("Liedende", S.dur - 0.5, 1, "ende");
-      (S.hookIdx || []).map((i) => S.downbeats[i] + 8 * S.barLen).filter((t) => t > S.dur * 0.45).sort((x, y) => y - x).slice(0, 2).reverse().forEach((t) => add("nach Refrain " + fmtTime(t), t, 0, "refrain"));
+      add("End of song", S.dur - 0.5, 1, "ende");
+      (S.hookIdx || []).map((i) => S.downbeats[i] + 8 * S.barLen).filter((t) => t > S.dur * 0.45).sort((x, y) => y - x).slice(0, 2).reverse().forEach((t) => add("after chorus " + fmtTime(t), t, 0, "refrain"));
       let lastVoc = 0; for (let t = S.dur * 0.5; t < S.dur; t += 0.5) if (at(S.voc, t) > 0.5) lastVoc = t;
-      if (S.hasVoc && lastVoc && lastVoc < S.dur - 6) add("nach letztem Gesang " + fmtTime(lastVoc + 1), lastVoc + 1, 0, "gesangAus");
-      top([1]).forEach((q) => add("beliebter Ausstieg " + fmtTime(q.t), q.t, 0, "beliebtAus"));
+      if (S.hasVoc && lastVoc && lastVoc < S.dur - 6) add("after last vocals " + fmtTime(lastVoc + 1), lastVoc + 1, 0, "gesangAus");
+      top([1]).forEach((q) => add("popular exit " + fmtTime(q.t), q.t, 0, "beliebtAus"));
     } else {
-      add("Liedanfang", 0, 0, "anfang");
+      add("Start of song", 0, 0, "anfang");
       (S.drops || []).filter((t) => t < 75).slice(0, 2).forEach((t) => add("Drop " + fmtTime(t), t, beat ? 1 : 0, "drop"));
       let first = -1; for (let t = 0; t < S.dur * 0.5; t += 0.5) if (at(S.voc, t) > 0.5) { first = t; break; }
-      if (S.hasVoc && first > 4) add("vor erstem Gesang " + fmtTime(first), beat ? first : Math.max(0, first - 2), beat ? 1 : 0, "gesangEin");
-      top([3]).forEach((q) => add("beliebter Einstieg " + fmtTime(q.t), q.t, 0, "beliebtEin"));
+      if (S.hasVoc && first > 4) add("before first vocals " + fmtTime(first), beat ? first : Math.max(0, first - 2), beat ? 1 : 0, "gesangEin");
+      top([3]).forEach((q) => add("popular entry " + fmtTime(q.t), q.t, 0, "beliebtEin"));
     }
     return L;
   }
@@ -727,7 +727,7 @@
         M[i][j] = (cons.real ? 0.8 : 0) + (c ? c.cost : fallbackCost(tracks[i], tracks[j])) + (c && !c.beat ? (state.bpmMode === "strict" ? 4 : state.bpmMode === "prefer" ? 1.5 : 0) : 0); // prefer: ohne Schalter in der Oberfläche
         done++;
       }
-      onProgress?.(`Bewerte alle möglichen Übergänge … ${Math.round((done / total) * 100)} %`);
+      onProgress?.(`Rating all possible transitions … ${Math.round((done / total) * 100)} %`);
       await sleep(0);
     }
     const units = cons.blocks?.length ? cons.blocks : tracks.map((_, i) => [i]);
@@ -799,7 +799,7 @@
       if (c < curC || Math.random() < 0.05) { cur = q; curC = c; }
       if (c < bestC) { bestC = c; bestP = q; }
       if (++rounds % 3 === 0) {
-        onProgress?.(`Suche die beste Reihenfolge … ${Math.min(100, Math.round(((Date.now() - t0) / (seconds * 1000)) * 100))} %`);
+        onProgress?.(`Looking for the best order … ${Math.min(100, Math.round(((Date.now() - t0) / (seconds * 1000)) * 100))} %`);
         await sleep(0);
       }
     }
@@ -1005,7 +1005,7 @@
     }
     const pairs = [];
     for (const [li, l] of lists.slice(0, 120).entries()) {
-      onProgress?.(`Durchsuche Playlists … ${li + 1}/${Math.min(lists.length, 120)}`);
+      onProgress?.(`Searching playlists … ${li + 1}/${Math.min(lists.length, 120)}`);
       const c = await safe(() => P.PlaylistAPI.getContents(l.uri));
       const items = c?.items || [];
       for (let i = 0; i < items.length - 1; i++)
@@ -1016,7 +1016,7 @@
     const samples = [];
     let done = 0;
     await pool(pairs, 6, async ({ l, a, b }) => {
-      onProgress?.(`Lerne aus echten Übergängen … ${++done}/${pairs.length}`);
+      onProgress?.(`Learning from real transitions … ${++done}/${pairs.length}`);
       const custom = await safe(() => MIX.getCustomTransitionForTrackPair(l.uri, a.uri, b.uri, { trackAUid: a.uid, trackBUid: b.uid }));
       const o = custom?.overlap;
       if (!o || !custom.preset) return;

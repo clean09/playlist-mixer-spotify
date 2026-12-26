@@ -38,19 +38,19 @@
     if (o.mode === "new" && o.seed && !state.seeds.some((s) => s.uri === o.seed.uri)) state.seeds.push(o.seed);
     if (o.mode !== "existing" || !o.playlist) return render();
     if (o.target) state.target = o.target;
-    setBusy("Lade Playlist und prüfe die vorhandenen Übergänge …");
+    setBusy("Loading the playlist and checking its transitions …");
     try {
       state.ownLists = await ownPlaylists(); // aktuell halten (auch für gerade erstellte Playlists)
       await loadSource(o.playlist);
       if (!state.ownLists.some((l) => l.uri === o.playlist)) state.target = "copy"; // fremde Playlist: nur als Kopie
       if (o.action === "suggest") {
-        state.busy = "Suche passende Songs für diese Playlist …";
+        state.busy = "Looking for songs that match this playlist …";
         render();
         state.songSugg = await suggestForPlaylist(workingTracks());
       }
     } catch (e) {
       console.error(e);
-      notify("Playlist konnte nicht geladen werden: " + e.message, true);
+      notify("The playlist could not be loaded: " + e.message, true);
     }
     setBusy("");
   }
@@ -58,7 +58,7 @@
   window.PlaylistMixer = {
     mount(el) {
       el.innerHTML = `<div class="pmx-head">${MIXER_ICON.replace('height="16" width="16"', 'height="32" width="32"')}<div><h1>Playlist Mixer</h1>
-        <div class="pmx-sub">Playlists erstellen, wie ein DJ mixen und aktuell halten</div></div></div>`;
+        <div class="pmx-sub">Create playlists, mix them like a DJ and keep them up to date</div></div></div>`;
       pageMode = true;
       makeRoot(true);
       el.appendChild(root);
@@ -78,12 +78,12 @@
   // Zähler für gefundene neue Songs am Symbol der Seite bzw. am Button
   function updateBadge() {
     const n = (store("pending") || []).length;
-    if (topBtn) try { topBtn.label = n ? `Playlist Mixer – ${n} neue Songs` : "Playlist Mixer"; } catch {}
+    if (topBtn) try { topBtn.label = n ? `Playlist Mixer – ${n} new songs` : "Playlist Mixer"; } catch {}
     const els = topBtn?.element ? [topBtn.element] : [...document.querySelectorAll('a[href="/playlist-mixer"], [aria-label="Playlist Mixer"], [aria-label^="Playlist Mixer –"]')].filter((e) => !e.closest(".pmx-page"));
     for (const el of els) {
       el.classList.add("pmx-top");
       el.dataset.pmxCount = n ? String(n) : "";
-      el.title = n ? `Playlist Mixer – ${n} neue Songs` : "Playlist Mixer";
+      el.title = n ? `Playlist Mixer – ${n} new songs` : "Playlist Mixer";
     }
   }
   updateBadge();
@@ -101,8 +101,8 @@
     const tpl = slot.querySelector("button");
     const b = document.createElement("button");
     b.className = (tpl?.className || "") + " pmx-bar-btn";
-    b.setAttribute("aria-label", "Im Playlist Mixer öffnen");
-    b.title = "Playlist Mixer: Übergänge verbessern, neu sortieren, Songs hinzufügen";
+    b.setAttribute("aria-label", "Open in Playlist Mixer");
+    b.title = "Playlist Mixer: improve transitions, reorder, add songs";
     const wrap = tpl?.querySelector("span")?.className || "";
     b.innerHTML = `<span class="${esc(wrap)}" aria-hidden="true">${MIXER_ICON.replace('height="16" width="16"', 'height="24" width="24"')}</span>`;
     b.addEventListener("click", () => {
@@ -123,25 +123,25 @@
     const watched = (uri) => !!(store("watches") || {})[uri];
     const icon = "playlist";
     const plItems = [
-      new Item("Übergänge verbessern", ([u]) => openMixer({ mode: "existing", playlist: u, target: "keep" }), ([u]) => own(u)),
-      new Item("Neu sortieren & mixen", ([u]) => openMixer({ mode: "existing", playlist: u, target: own(u) ? "inplace" : "copy" })),
-      new Item("Passende Songs hinzufügen", ([u]) => openMixer({ mode: "existing", playlist: u, target: "keep", action: "suggest" }), ([u]) => own(u)),
-      new Item("Neue Songs der Künstler vorschlagen", ([u]) => {
+      new Item("Improve transitions", ([u]) => openMixer({ mode: "existing", playlist: u, target: "keep" }), ([u]) => own(u)),
+      new Item("Reorder & mix", ([u]) => openMixer({ mode: "existing", playlist: u, target: own(u) ? "inplace" : "copy" })),
+      new Item("Add matching songs", ([u]) => openMixer({ mode: "existing", playlist: u, target: "keep", action: "suggest" }), ([u]) => own(u)),
+      new Item("Suggest new songs from the artists", ([u]) => {
         const name = state.ownLists?.find((l) => l.uri === u)?.name || "Playlist";
         setWatch(u, name, "ask");
-        notify(`„${name}“ wird beobachtet – neue passende Songs erscheinen im Playlist Mixer.`);
+        notify(`“${name}” is being watched. New matching songs will appear in Playlist Mixer.`);
         setTimeout(() => safe(() => checkWatches().then(updateBadge)), 2000);
       }, ([u]) => own(u) && !watched(u)),
-      new Item("Beobachtung beenden", ([u]) => { setWatch(u, "", "off"); notify("Beobachtung beendet."); }, ([u]) => watched(u)),
+      new Item("Stop watching", ([u]) => { setWatch(u, "", "off"); notify("Stopped watching."); }, ([u]) => watched(u)),
     ];
     new SubMenu("Playlist Mixer", plItems, (uris) => one(uris, "playlist")).register();
 
-    new Item("Playlist Mixer: neue Playlist mit diesem Künstler", async ([u]) => {
+    new Item("Playlist Mixer: new playlist with this artist", async ([u]) => {
       const info = await artistInfo(u);
-      openMixer({ mode: "new", seed: { type: "artist", uri: u, id: idOf(u), name: info.name || "Künstler", sub: "Künstler", image: info.image } });
+      openMixer({ mode: "new", seed: { type: "artist", uri: u, id: idOf(u), name: info.name || "Artist", sub: "Artist", image: info.image } });
     }, (uris) => one(uris, "artist"), icon).register();
 
-    new Item("Playlist Mixer: neue Playlist aus diesem Song", async ([u]) => {
+    new Item("Playlist Mixer: new playlist from this song", async ([u]) => {
       const r = await safe(() => G.Request(G.Definitions.getTrack, { uri: u }));
       const t = r?.data?.trackUnion;
       const artists = artistsFromGql(t);

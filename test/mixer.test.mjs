@@ -144,7 +144,7 @@ test("Formular-Beschriftungen sind mit ihren Feldern verbunden", () => {
   }
   const mix = read("src/60-mix-ansicht.js");
   for (const attr of ["data-play-sugg", "data-pplay"]) {
-    assert.match(mix, new RegExp(`<button[^>]*${attr}="[^"]*"[^>]*aria-label="Anhören"`), `${attr} ohne aria-label`);
+    assert.match(mix, new RegExp(`<button[^>]*${attr}="[^"]*"[^>]*aria-label="Listen"`), `${attr} ohne aria-label`);
   }
 });
 
@@ -404,7 +404,7 @@ test("choosing another preset updates the note, the effect and the volume curve"
   assert.deepEqual(curves(), [null, null]);
 
   await pick("12"); // hard cut with its own reverb
-  assert.match(p.special, /Hall-Abgang/);
+  assert.match(p.special, /Reverb exit/);
   assert.equal(p.fxId, 0);
 
   p.userFx = true;
@@ -646,11 +646,11 @@ test("Mix buttons use adjacent playlist rows even when some entries are not trac
     closest: () => grid, getBoundingClientRect: () => ({ top: row * 50 - 5, height: 10 }),
     addEventListener: (_, handler) => { click = handler; },
   };
-  const play = { parentElement: { querySelector: () => null }, insertAdjacentElement() {} };
+  const play = { getAttribute: () => "Play transition", parentElement: { querySelector: () => null }, insertAdjacentElement() {} };
   const ctx = vm.createContext({
-    console, idOf: (uri) => uri.split(":").pop(), img: () => "", RECIPE: "recipe",
+    console, Spicetify: {}, idOf: (uri) => uri.split(":").pop(), img: () => "", RECIPE: "recipe",
     state: { ownLists: [{ uri: "playlist" }] }, playlistFromPath: () => "playlist", notify() {},
-    document: { createElement: () => button, querySelectorAll: (q) => q.includes("abspielen") ? [play] : [] },
+    document: { createElement: () => button, querySelectorAll: (q) => q === "main button[aria-label]" ? [play] : [] },
     P: { PlaylistAPI: { getContents: async () => ({ items }) } },
   });
   vm.runInContext(trackFromItem + read("src/40-playlists.js") + read("src/60-mix-ansicht.js"), ctx);
@@ -923,7 +923,7 @@ test("applyToExisting only fills the selected track slots, including on retries"
   const moves = calls.move;
   delete entries[2].uid;
   state.ordered = [a, b, c];
-  await assert.rejects(applyToExisting(), /nicht eindeutig/);
+  await assert.rejects(applyToExisting(), /cannot be told apart/);
   assert.equal(calls.move, moves);
 });
 
@@ -954,7 +954,7 @@ test("applyToExisting aborts before modifying playlist when initial backup fails
 
   await assert.rejects(
     () => applyToExisting(),
-    /Sicherung konnte nicht gespeichert werden \(Speicher voll\)\. Playlist wurde nicht geändert\./,
+    /The backup could not be saved \(storage full\)\. The playlist was not changed\./,
   );
   assert.deepEqual(calls, { add: 0, remove: 0, move: 0, setMixState: 0, setTransition: 0 });
 });

@@ -23,12 +23,12 @@
       </header>
       <div class="pmx-viz-lyshade"></div>
       <div class="pmx-viz-lyrics"><div class="pv-lines"></div></div>
-      <div class="pmx-viz-next"><img alt=""><div class="pn-t"><span class="pmx-viz-dim">→ Nächster Titel</span><b></b><span class="pn-sub"></span></div><div class="pn-cd"></div></div>
+      <div class="pmx-viz-next"><img alt=""><div class="pn-t"><span class="pmx-viz-dim">→ Next track</span><b></b><span class="pn-sub"></span></div><div class="pn-cd"></div></div>
       <div class="pmx-viz-toast"></div>
-      <div class="pmx-viz-help"><div class="ph-box"><h2>Tastenkürzel</h2><dl>
-        <dt>Leertaste</dt><dd>Abspielen / Pause</dd><dt>← →</dt><dd>10 s zurück / vor</dd><dt>↑ ↓</dt><dd>Lautstärke</dd>
-        <dt>S</dt><dd>Nächster Stil</dd><dt>+ −</dt><dd>Stil öfter / seltener zeigen</dd><dt>T</dt><dd>Stilwechsel nach Zeit</dd><dt>L</dt><dd>Lyrics an / aus</dd><dt>F</dt><dd>Vollbild</dd>
-        <dt>M</dt><dd>Modus wechseln</dd><dt>?</dt><dd>Diese Übersicht</dd><dt>Esc</dt><dd>Schließen</dd></dl></div></div>
+      <div class="pmx-viz-help"><div class="ph-box"><h2>Keyboard shortcuts</h2><dl>
+        <dt>Space</dt><dd>Play / pause</dd><dt>← →</dt><dd>10 s back / forward</dd><dt>↑ ↓</dt><dd>Volume</dd>
+        <dt>S</dt><dd>Next style</dd><dt>+ −</dt><dd>Show style more / less often</dd><dt>T</dt><dd>Timed style change</dd><dt>L</dt><dd>Lyrics on / off</dd><dt>F</dt><dd>Full screen</dd>
+        <dt>M</dt><dd>Change mode</dd><dt>?</dt><dd>This overview</dd><dt>Esc</dt><dd>Close</dd></dl></div></div>
       <footer class="pmx-viz-bottom">
         <div class="pmx-viz-coverwrap"><img class="pmx-viz-cover" alt=""></div>
         <div class="pmx-viz-titlewrap"><h1 class="pmx-viz-title"></h1><div class="pmx-viz-artist"></div></div>
@@ -39,35 +39,35 @@
           <div class="pv-track"><div class="pv-sections pmx-viz-marks"></div><div class="pv-trans"></div><i class="pv-fill"></i><i class="pv-knob"></i></div>
           <span class="pv-dur">0:00</span></div>
         <div class="pv-row">
-          <div class="pv-next" title="Als Nächstes – klicken zum Überspringen"><img class="pv-nimg" alt=""><div class="pv-ntext"><span class="pmx-viz-dim">Als Nächstes</span><b class="pv-ntitle">—</b><span class="pv-nartist"></span></div></div>
+          <div class="pv-next" title="Up next, click to skip to it"><img class="pv-nimg" alt=""><div class="pv-ntext"><span class="pmx-viz-dim">Up next</span><b class="pv-ntitle">—</b><span class="pv-nartist"></span></div></div>
           <div class="pv-ctl">
-            <button data-p="shuffle" title="Zufällige Wiedergabe">${PV_ICON.shuffle}</button>
-            <button data-p="back" title="Zurück">${PV_ICON.back}</button>
-            <button data-p="play" class="pv-play" title="Abspielen / Pause">${PV_ICON.play}</button>
-            <button data-p="next" title="Weiter">${PV_ICON.next}</button>
-            <button data-p="repeat" title="Wiederholen">${PV_ICON.repeat}</button>
+            <button data-p="shuffle" title="Shuffle">${PV_ICON.shuffle}</button>
+            <button data-p="back" title="Previous">${PV_ICON.back}</button>
+            <button data-p="play" class="pv-play" title="Play / pause">${PV_ICON.play}</button>
+            <button data-p="next" title="Next">${PV_ICON.next}</button>
+            <button data-p="repeat" title="Repeat">${PV_ICON.repeat}</button>
           </div>
           <div class="pv-right">
-            <button data-p="improve" class="pv-improve" title="Übergang zum nächsten Song verbessern (mehrmals klicken = andere Variante)">${PV_ICON.spark}<span>Übergang</span></button>
-            <button data-p="heart" title="Zu Lieblingssongs">${PV_ICON.heart}</button>
-            <button data-p="mute" title="Ton an/aus">${PV_ICON.vol}</button>
-            <input type="range" class="pv-vol" min="0" max="100" step="1" title="Lautstärke">
+            <button data-p="improve" class="pv-improve" title="Improve the transition to the next song (click again for another version)">${PV_ICON.spark}<span>Transition</span></button>
+            <button data-p="heart" title="Add to Liked Songs">${PV_ICON.heart}</button>
+            <button data-p="mute" title="Sound on/off">${PV_ICON.vol}</button>
+            <input type="range" class="pv-vol" min="0" max="100" step="1" title="Volume">
           </div>
         </div>
       </div>
       <nav class="pmx-viz-ctl">
-        <button class="pmx-viz-pill pmx-viz-opt" data-c="opts">Optionen</button>
-        <select class="pmx-viz-sel" data-c="style"><option value="auto">Stil · Auto</option>${VIZ_GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${VIZ_STYLES[k].replace("Neon · ", "")}</option>`).join("")}</optgroup>`).join("")}</select>
-        <select class="pmx-viz-sel" data-c="mode">${Object.entries(VIZ_MODES).map(([k, l]) => `<option value="${k}">Modus · ${l}</option>`).join("")}</select>
-        <select class="pmx-viz-sel" data-c="scene"><option value="auto">Szene · Auto</option>${VIZ_SCENES.map((k) => `<option value="${k}">${VIZ_SCENE_NAMES[k]}</option>`).join("")}</select>
-        <select class="pmx-viz-sel" data-c="theme"><option value="auto">Thema · Auto</option>${Object.entries(VIZ_THEMES).map(([k, t]) => `<option value="${k}">${t.label}</option>`).join("")}<option value="none">Ohne Thema</option></select>
+        <button class="pmx-viz-pill pmx-viz-opt" data-c="opts">Options</button>
+        <select class="pmx-viz-sel" data-c="style"><option value="auto">Style · Auto</option>${VIZ_GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${VIZ_STYLES[k].replace("Neon · ", "")}</option>`).join("")}</optgroup>`).join("")}</select>
+        <select class="pmx-viz-sel" data-c="mode">${Object.entries(VIZ_MODES).map(([k, l]) => `<option value="${k}">Mode · ${l}</option>`).join("")}</select>
+        <select class="pmx-viz-sel" data-c="scene"><option value="auto">Scene · Auto</option>${VIZ_SCENES.map((k) => `<option value="${k}">${VIZ_SCENE_NAMES[k]}</option>`).join("")}</select>
+        <select class="pmx-viz-sel" data-c="theme"><option value="auto">Theme · Auto</option>${Object.entries(VIZ_THEMES).map(([k, t]) => `<option value="${k}">${t.label}</option>`).join("")}<option value="none">No theme</option></select>
         <button class="pmx-viz-pill" data-c="lyrics">Lyrics</button>
-        <button class="pmx-viz-pill" data-c="themefx" title="Effekt-Ebene des Themas (Blätter, Schnee, Sterne …) an oder aus">Thema-Effekte</button>
-        <button class="pmx-viz-pill" data-c="drops" title="Bei Drops und Refrains weich in einen anderen Stil wechseln (nur bei Stil · Auto)">Stilwechsel bei Drops</button>
-        <select class="pmx-viz-sel" data-c="sync">${[-0.8, -0.6, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8].map((v) => `<option value="${v}">Lyrics-Sync · ${v > 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")} s</option>`).join("")}</select>
-        <button class="pmx-viz-pill" data-c="win" title="Ganzes Spotify-Fenster füllen (Taskleiste bleibt sichtbar)">Fenster</button>
-        <button class="pmx-viz-pill" data-c="fs">Vollbild</button>
-        <button class="pmx-viz-pill" data-c="close">Schließen ✕</button>
+        <button class="pmx-viz-pill" data-c="themefx" title="Turn the effects layer of the theme (leaves, snow, stars …) on or off">Theme effects</button>
+        <button class="pmx-viz-pill" data-c="drops" title="Crossfade to another style at drops and choruses (only with Style · Auto)">Change style at drops</button>
+        <select class="pmx-viz-sel" data-c="sync">${[-0.8, -0.6, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8].map((v) => `<option value="${v}">Lyrics sync · ${v > 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")} s</option>`).join("")}</select>
+        <button class="pmx-viz-pill" data-c="win" title="Fill the whole Spotify window (the taskbar stays visible)">Window</button>
+        <button class="pmx-viz-pill" data-c="fs">Full screen</button>
+        <button class="pmx-viz-pill" data-c="close">Close ✕</button>
       </nav>
 `;
     document.body.appendChild(el);
@@ -80,7 +80,7 @@
       e.preventDefault();
       setTimeout(() => { if (viz.open && viz.canvas === canvas) { vizClose(); vizOpen(); } }, 400);
     });
-    if (!gl) { el.remove(); notify("WebGL ist nicht verfügbar – der Visualizer kann nicht starten.", true); return; }
+    if (!gl) { el.remove(); notify("WebGL is not available, so the visualizer can't start.", true); return; }
     Object.assign(viz, {
       open: true, el, $v, canvas, gl, data: null, pal: null, palTarget: null,
       // Grafik-Objekte gehören zum alten (beim Schließen gelöschten) Kontext: neu anlegen, sonst nur Farbstreifen
@@ -102,7 +102,7 @@
       console.error(e);
       el.remove();
       viz.open = false;
-      notify("Visualizer konnte nicht gestartet werden: " + e.message, true);
+      notify("The visualizer could not be started: " + e.message, true);
       return;
     }
     viz.quad = gl.createBuffer();
@@ -145,7 +145,7 @@
     $v('[data-c="drops"]').addEventListener("click", (e) => { viz.dropSwitch = !viz.dropSwitch; store("vizDrops", viz.dropSwitch); e.currentTarget.classList.toggle("on", viz.dropSwitch); });
     el.querySelectorAll("select").forEach((sl) => sl.addEventListener("change", () => sl.blur())); // Fokus freigeben, damit Tastenkürzel gehen
     // Optionen ein-/ausklappen
-    const setOpts = (open) => { el.classList.toggle("opts-closed", !open); $v('[data-c="opts"]').textContent = open ? "Optionen ×" : "Optionen"; store("vizOpts", open); };
+    const setOpts = (open) => { el.classList.toggle("opts-closed", !open); $v('[data-c="opts"]').textContent = open ? "Options ×" : "Options"; store("vizOpts", open); };
     setOpts(store("vizOpts") ?? false);
     $v('[data-c="opts"]').addEventListener("click", () => setOpts(el.classList.contains("opts-closed")));
     // eigene Wiedergabeleiste
@@ -200,18 +200,18 @@
         safe(() => Pl2.seek(p)); vizToast((k === "ArrowRight" ? "+10 s · " : "−10 s · ") + fmtMs(p));
       } else if (k === "ArrowUp" || k === "ArrowDown") {
         const v = Math.min(1, Math.max(0, Math.round(((Pl2.getVolume?.() ?? 0.5) + (k === "ArrowUp" ? 0.05 : -0.05)) * 100) / 100));
-        safe(() => Pl2.setVolume(v)); vizToast("Lautstärke · " + Math.round(v * 100) + " %");
+        safe(() => Pl2.setVolume(v)); vizToast("Volume · " + Math.round(v * 100) + " %");
       } else if (kl === "s") {
         const keys = Object.keys(VIZ_STYLES), cur = viz.xf?.kind === "drop" ? viz.xf.style : viz.style, nx = keys[(keys.indexOf(cur) + 1) % keys.length];
-        viz.styleChoice = nx; store("vizStyle", nx); $v('[data-c="style"]').value = nx; vizStartXf(nx, 1.2); vizToast("Stil · " + VIZ_STYLES[nx]);
+        viz.styleChoice = nx; store("vizStyle", nx); $v('[data-c="style"]').value = nx; vizStartXf(nx, 1.2); vizToast("Style · " + VIZ_STYLES[nx]);
       } else if (k === "+" || k === "=" || k === "-") vizLike(k === "-" ? -1 : 1);
       else if (kl === "t") {
         const steps = [0, 2, 5, 10]; viz.timerMin = steps[(steps.indexOf(viz.timerMin || 0) + 1) % steps.length]; store("vizTimer", viz.timerMin);
         viz.lastStyleAt = performance.now();
-        vizToast(viz.timerMin ? `Stilwechsel alle ${viz.timerMin} min` + (viz.styleChoice === "auto" ? "" : " (nur bei Stil · Auto)") : "Stilwechsel nach Zeit · aus");
-      } else if (kl === "l") { setLyrics(!viz.showLyrics); vizToast("Lyrics · " + (viz.showLyrics ? "an" : "aus")); }
+        vizToast(viz.timerMin ? `Style change every ${viz.timerMin} min` + (viz.styleChoice === "auto" ? "" : " (only with Style · Auto)") : "Timed style change · off");
+      } else if (kl === "l") { setLyrics(!viz.showLyrics); vizToast("Lyrics · " + (viz.showLyrics ? "on" : "off")); }
       else if (kl === "f") fs();
-      else if (kl === "m") { const ms = Object.keys(VIZ_MODES), nx = ms[(ms.indexOf(viz.mode) + 1) % ms.length]; $v('[data-c="mode"]').value = nx; vizSetMode(nx); vizToast("Modus · " + VIZ_MODES[nx]); }
+      else if (kl === "m") { const ms = Object.keys(VIZ_MODES), nx = ms[(ms.indexOf(viz.mode) + 1) % ms.length]; $v('[data-c="mode"]').value = nx; vizSetMode(nx); vizToast("Mode · " + VIZ_MODES[nx]); }
       else if (k === "?") el.classList.toggle("help");
       else used = false;
       if (used) { e.preventDefault(); e.stopPropagation(); }
@@ -322,8 +322,8 @@
     viz.$v(".pmx-viz-mood").innerHTML = [
       ...mood.map((w) => `<span>${esc(w)}</span>`),
       themeKey ? `<span class="acc">${esc(VIZ_THEMES[themeKey].label)}${viz.themeChoice === "auto" && d.ctxName ? ` · ${esc(d.ctxName)}` : ""}</span>` : "",
-      !d.ok ? `<span class="dim">ohne Detail-Analyse</span>` : "",
-      !d.lyrics.length ? `<span class="dim">keine Lyrics</span>` : d.lyricsEstimated ? `<span class="dim">Lyrics-Timing geschätzt</span>` : "",
+      !d.ok ? `<span class="dim">no detailed analysis</span>` : "",
+      !d.lyrics.length ? `<span class="dim">no lyrics</span>` : d.lyricsEstimated ? `<span class="dim">lyrics timing estimated</span>` : "",
     ].join("");
     vizSetStyle(viz.styleChoice === "auto" ? vizPickStyle() : viz.styleChoice);
     if (viz.sceneChoice === "auto") vizSetScene(vizPickScene());
@@ -503,12 +503,12 @@
       const t = await safe(() => MIX.getComposedTransitionForTrackPair(ctx, cur.uri, next.uri, { trackAUid: cur.uid, trackBUid: next.uid }));
       const own = await safe(() => MIX.getCustomTransitionForTrackPair(ctx, cur.uri, next.uri, { trackAUid: cur.uid, trackBUid: next.uid }));
       if (t?.overlap) out.xtr = { cur: cur.uri, a: t.overlap.startAMs, dur: Math.max(500, t.overlap.durationMs), startB: t.overlap.startBMs || 0, next, name: presetName(t.preset?.id) };
-      if (t?.overlap) out.segs.push({ a: t.overlap.startAMs, b: t.overlap.startAMs + t.overlap.durationMs, cls: "out" + (own ? "" : " auto"), title: `Übergang zu „${next.name}“ · ${presetName(t.preset?.id)} · ${(t.overlap.durationMs / 1000).toFixed(1)} s${own ? "" : " (Spotify-Automatik)"}` });
+      if (t?.overlap) out.segs.push({ a: t.overlap.startAMs, b: t.overlap.startAMs + t.overlap.durationMs, cls: "out" + (own ? "" : " auto"), title: `Transition to “${next.name}” · ${presetName(t.preset?.id)} · ${(t.overlap.durationMs / 1000).toFixed(1)} s${own ? "" : " (Spotify automatic)"}` });
       out.curPair = { ctx, a: items[i], b: next };
     }
     if (prev) {
       const t = await safe(() => MIX.getComposedTransitionForTrackPair(ctx, prev.uri, cur.uri, { trackAUid: prev.uid, trackBUid: cur.uid }));
-      if (t?.overlap) out.segs.push({ a: t.overlap.startBMs, b: t.overlap.startBMs + t.overlap.durationMs * (t.overlap.speedB || 1), cls: "in", title: `Übergang von „${prev.name}“ · ${presetName(t.preset?.id)}` });
+      if (t?.overlap) out.segs.push({ a: t.overlap.startBMs, b: t.overlap.startBMs + t.overlap.durationMs * (t.overlap.speedB || 1), cls: "in", title: `Transition from “${prev.name}” · ${presetName(t.preset?.id)}` });
     }
     out.own = !!(state.ownLists?.some((l) => l.uri === ctx) ?? (await safe(async () => (state.ownLists = await ownPlaylists())))?.some?.((l) => l.uri === ctx));
     return out;
@@ -531,18 +531,18 @@
 
   async function vizImproveCurrent() {
     const cp = viz.curPair;
-    if (!cp) return notify("Übergänge lassen sich nur in deinen eigenen Playlists verbessern.");
+    if (!cp) return notify("Transitions can only be improved in your own playlists.");
     const btn = viz.$v(".pv-improve");
     btn.classList.add("busy");
     try {
       const [a, b] = itemsToTracks([cp.a, cp.b]);
       viz.improveN = (viz.improveN || 0) + 1;
       const txt = await improveTransition(cp.ctx, a, b, viz.improveN - 1);
-      notify("Übergang verbessert: " + txt);
+      notify("Transition improved: " + txt);
       vizLoadTransitions();
     } catch (e) {
       console.error(e);
-      notify("Übergang konnte nicht verbessert werden: " + e.message, true);
+      notify("The transition could not be improved: " + e.message, true);
     }
     btn.classList.remove("busy");
   }
@@ -746,7 +746,7 @@
       im.style.visibility = u ? "visible" : "hidden"; if (u) im.src = u;
     }
     const left = xt.a - tMs;
-    const txt = left > 0 ? "in " + fmtMs(left + 500) : "Überblendung";
+    const txt = left > 0 ? "in " + fmtMs(left + 500) : "Mixing";
     if (viz.nextTxt !== txt) { viz.nextTxt = txt; box.querySelector(".pn-cd").textContent = txt; }
   }
 

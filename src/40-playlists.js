@@ -143,14 +143,14 @@
           await withTimeout(MIX.setTransitionForTrack(uri, j.a.uid, j.tr, j.prev ? { previousTransition: { type: "auto", transition: j.prev } } : undefined), 15000);
           return true;
         } catch (e) {
-          console.warn("[PlaylistMixer] Übergang schreiben", e);
+          console.warn("[PlaylistMixer] writing transition", e);
           await sleep(500 * (k + 1));
         }
       }
       return false;
     };
     let n = 0;
-    for (const j of jobs) { onProgress?.(`Schreibe Übergänge … ${++n}/${jobs.length}`); await put(j); }
+    for (const j of jobs) { onProgress?.(`Writing transitions … ${++n}/${jobs.length}`); await put(j); }
     for (let pass = 0; pass < 3; pass++) {
       await sleep(900);
       MIX.invalidateTransitionCache(uri);
@@ -167,7 +167,7 @@
         if (!j.ok) bad.push(j);
       });
       if (!bad.length) break;
-      onProgress?.(`Korrigiere ${bad.length} Übergänge …`);
+      onProgress?.(`Fixing ${bad.length} transitions …`);
       for (const j of bad) await put(j);
     }
     if (record) {
@@ -189,7 +189,7 @@
     const matches = () => cur.length === target.length && cur.every((u, k) => u === target[k]);
     if (matches()) return true;
     if (present.size !== cur.length || !cur.every(Boolean)) {
-      throw new Error("Die Einträge der Playlist sind nicht eindeutig. Bitte lade die Playlist neu.");
+      throw new Error("Some entries of this playlist cannot be told apart. Please reload the playlist.");
     }
     for (let pass = 0; pass < 3; pass++) {
       // Leave excluded entries in place and use them as anchors, never as move subjects.
@@ -198,7 +198,7 @@
         if (!selected.has(uid)) continue;
         const from = cur.indexOf(uid);
         if (from === (k === 0 ? 0 : cur.indexOf(prev) + 1)) continue;
-        onProgress?.(`Sortiere um … ${k + 1}/${target.length}`);
+        onProgress?.(`Reordering … ${k + 1}/${target.length}`);
         await P.PlaylistAPI.move(uri, [{ uid }], k === 0 ? { before: "start" } : { after: { uid: prev } });
         cur.splice(from, 1);
         cur.splice(k === 0 ? 0 : cur.indexOf(prev) + 1, 0, uid);
@@ -208,7 +208,7 @@
       if (matches()) return true;
       if (cur.length !== target.length || new Set(cur).size !== cur.length || cur.some((u) => !present.has(u))) break;
     }
-    throw new Error("Die neue Reihenfolge konnte nicht vollständig übernommen werden.");
+    throw new Error("The new order could not be applied completely.");
   }
 
   async function addAndAssign(uri, tracks, location = { after: "end" }) {
@@ -236,14 +236,14 @@
       added: [],
     };
     if (!store("backups", backups)) {
-      throw new Error("Sicherung konnte nicht gespeichert werden (Speicher voll). Playlist wurde nicht geändert.");
+      throw new Error("The backup could not be saved (storage full). The playlist was not changed.");
     }
     const rem = s.items.filter((t) => s.removed.has(t.uid));
-    if (rem.length) { onProgress?.("Entferne Songs …"); await P.PlaylistAPI.remove(uri, rem.map((t) => ({ uid: t.uid, uri: t.uri }))); }
+    if (rem.length) { onProgress?.("Removing songs …"); await P.PlaylistAPI.remove(uri, rem.map((t) => ({ uid: t.uid, uri: t.uri }))); }
     let backupPartial = false;
     const newOnes = state.ordered.filter((t) => t.isNew);
     if (newOnes.length) {
-      onProgress?.("Füge Songs hinzu …");
+      onProgress?.("Adding songs …");
       await addAndAssign(uri, newOnes);
       backups[uri].added = newOnes.map((t) => t.uid).filter(Boolean);
       if (!store("backups", backups)) backupPartial = true;
@@ -297,7 +297,7 @@
 
   const IMPROVE_VARIANTS = ["long", "balanced", "xlong", "short"];
   async function improveTransition(plUri, a, b, variant = 0) {
-    if (!a || !b) throw new Error("Songs nicht gefunden");
+    if (!a || !b) throw new Error("Songs not found");
     await pool([a, b], 2, (t) => features(t));
     await analyzeTracks([a, b]);
     // aktuelle Vorlage auslesen: weitere Klicks sollen etwas anderes ausprobieren
@@ -313,12 +313,12 @@
       p = await planPair(a, b, overrides, recent);
     } finally { state.lenPref = prevPref; }
     const tr = compose(p);
-    if (!tr) throw new Error("Spotify kann diese zwei Songs nicht mixen");
+    if (!tr) throw new Error("Spotify can't mix these two songs");
     await MIX.setMixState(plUri, true);
     const r = await writeAll(plUri, [{ a, b, tr, prev: p.tmpl }]);
-    if (!r.ok) throw new Error("Übergang konnte nicht gespeichert werden");
-    const len = p.beat ? `${p.cand?.bars} Takte` : `${Math.round(p.cand?.D || 0)} s`;
-    return `${presetName(p.presetId)}, ${len}${p.fxId ? ", " + FX[p.fxId] : ""}${p.loopStyle ? ", " + LOOPS[p.loopStyle] : ""} · Qualität ${p.quality}/100`;
+    if (!r.ok) throw new Error("The transition could not be saved");
+    const len = p.beat ? `${p.cand?.bars} bars` : `${Math.round(p.cand?.D || 0)} s`;
+    return `${presetName(p.presetId)}, ${len}${p.fxId ? ", " + FX[p.fxId] : ""}${p.loopStyle ? ", " + LOOPS[p.loopStyle] : ""} · quality ${p.quality}/100`;
   }
 
   // ---------------------------------------------------------------------------
@@ -369,7 +369,7 @@
           const info = await artistInfo(uri);
           info.top.slice(0, 5).forEach((x) => add(x, 1.5, a.name));
           const rel = await Promise.all(info.related.slice(0, 4).map((r) => artistInfo(r.uri)));
-          rel.forEach((ri, k) => ri.top.slice(0, 3).forEach((x) => add(x, 1.3, `ähnlich wie ${a.name}`)));
+          rel.forEach((ri, k) => ri.top.slice(0, 3).forEach((x) => add(x, 1.3, `similar to ${a.name}`)));
         })
       ),
     ]);
@@ -429,20 +429,20 @@
     };
     const seedArtists = state.seeds.filter((s) => s.type === "artist");
     const theme = state.theme.trim();
-    await Promise.all(seedArtists.map((s) => safe(async () => (await artistInfo(s.uri)).related.forEach((r, i) => add(r, 3 - i * 0.1, `ähnlich wie ${s.name}`)))));
+    await Promise.all(seedArtists.map((s) => safe(async () => (await artistInfo(s.uri)).related.forEach((r, i) => add(r, 3 - i * 0.1, `similar to ${s.name}`)))));
     if (theme) {
       const r = await safe(() => search(theme, 20));
       const lists = await Promise.all((r?.playlists || []).slice(0, 6).map((p) => playlistTracks(p.uri, 80)));
       const f = new Map();
       lists.flat().forEach((t) => t.artists.forEach((a) => a.uri && f.set(a.uri, { a, n: (f.get(a.uri)?.n || 0) + 1 })));
-      [...f.values()].filter((x) => x.n >= 2).forEach((x) => add(x.a, Math.min(4, x.n * 0.5), `typisch für „${theme}“`));
+      [...f.values()].filter((x) => x.n >= 2).forEach((x) => add(x.a, Math.min(4, x.n * 0.5), `typical of “${theme}”`));
     }
     // dein Geschmack: ähnliche Künstler deiner meistgehörten Künstler
     await Promise.all(
       taste.slice(0, 8).map((a) =>
         safe(async () => {
-          (await artistInfo(a.uri)).related.slice(0, 8).forEach((r) => add(r, seedArtists.length || theme ? 0.8 : 2, `passt zu deinem Geschmack (${a.name})`));
-          if (filter === "taste") add(a, seedArtists.length || theme ? 0.5 : 1.5, "hörst du oft");
+          (await artistInfo(a.uri)).related.slice(0, 8).forEach((r) => add(r, seedArtists.length || theme ? 0.8 : 2, `matches your taste (${a.name})`));
+          if (filter === "taste") add(a, seedArtists.length || theme ? 0.5 : 1.5, "you listen to them a lot");
         })
       )
     );
@@ -452,7 +452,7 @@
       if (c.why.size > 1) c.s += c.why.size * 0.8; // mehrere Gründe = passt besser
     });
     if (filter === "new") list = list.filter((c) => !c.isKnown);
-    if (filter === "taste") list = list.filter((c) => c.isKnown || [...c.why].some((w) => w.startsWith("passt zu deinem")));
+    if (filter === "taste") list = list.filter((c) => c.isKnown || [...c.why].some((w) => w.startsWith("matches your")));
     list.sort((a, b) => b.s - a.s);
     const top = list.slice(0, 14);
     await pool(top.filter((c) => !c.image), 4, async (c) => (c.image = (await artistInfo(c.uri)).image || ""));
