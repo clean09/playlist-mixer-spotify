@@ -3470,16 +3470,19 @@
   };
   const VIZ_THEME_KEYS = Object.keys(VIZ_THEMES);
 
+  // Jedes Wort im Text zählt je Thema höchstens einmal, auch wenn mehrere Listenwörter passen ("flower" und "flowers").
   // Trefferzahl: kurze Wörter nur als ganzes Wort, ab 5 Buchstaben auch als Wortanfang ("schneeflocken" trifft "schnee")
   function vizThemeCount(text, words) {
     const low = (text || "").toLowerCase();
     if (!low) return 0;
     const toks = low.split(/[^a-zäöüß0-9]+/).filter(Boolean);
     let n = 0;
+    const single = [];
     for (const w of words) {
       if (w.includes(" ") || w.includes("-")) { let i = -1; while ((i = low.indexOf(w, i + 1)) >= 0) n++; }
-      else { const long = w.length >= 5; for (const t of toks) if (t === w || (long && t.startsWith(w))) n++; }
+      else single.push(w);
     }
+    for (const t of toks) if (single.some((w) => t === w || (w.length >= 5 && t.startsWith(w)))) n++;
     return n;
   }
   // texts: [{ text, w, cap }] – Playlistname zählt am stärksten, dann Titel, Genres, Album, Lyrics (viele kleine Treffer), Künstler

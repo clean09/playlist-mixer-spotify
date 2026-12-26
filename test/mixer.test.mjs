@@ -343,6 +343,26 @@ test("lyric events only match whole words and long-keyword prefixes", () => {
 });
 
 // Suchfeld mit falschem Eingabefeld und einer Suche, deren Antwort erst mit answer() kommt.
+test("a word in the text counts at most once per visualizer theme", () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(read("src/80-viz-kern.js") + "\nglobalThis.t = { count: vizThemeCount, detect: vizDetectTheme, themes: VIZ_THEMES };", ctx);
+  const { count, detect, themes } = ctx.t;
+  for (const [key, text, hits] of [
+    ["fruehling", "flower", 1],
+    ["fruehling", "flowers", 1],
+    ["fruehling", "flowers flower", 2],
+    ["stadt", "hip hop", 1],
+    ["stadt", "hip hop and rap, hip hop", 3],
+  ]) assert.equal(count(text, themes[key].words), hits, text);
+  // No list word may count twice on its own, in any theme.
+  for (const [key, theme] of Object.entries(themes)) {
+    for (const word of theme.words) assert.equal(count(word, theme.words), 1, `${key}: ${word}`);
+  }
+  const lyrics = (text) => detect([{ text, w: 0.25, cap: 5 }]);
+  assert.equal(lyrics("flowers flowers"), null);
+  assert.equal(lyrics("flowers flowers flowers flowers"), "fruehling");
+});
+
 function searchBox(seed = false) {
   const src = read("src/50-beobachten.js");
   const timers = [], handlers = {};
