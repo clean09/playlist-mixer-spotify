@@ -1536,6 +1536,7 @@
         own: l.own,
       });
     });
+    if (!samples.length) return profile;
     profile = { samples, updated: new Date().toISOString() };
     store("profile", profile);
     return profile;
@@ -3199,8 +3200,13 @@
       const pub = $("#pmx-public").checked;
       setBusy("Suche gemixte Playlists …");
       try {
+        const prev = profile;
         const pr = await learn(pub, (m) => { state.busy = m; render(); });
-        notify(pr.samples.length ? `${pr.samples.length} Übergänge gelernt.` : "Keine eigenen Mix-Übergänge gefunden.");
+        if (pr === prev && prev.samples.length) {
+          notify(`Keine Übergänge gefunden – gespeichertes Profil (${prev.samples.length}) wurde behalten.`);
+        } else {
+          notify(pr.samples.length ? `${pr.samples.length} Übergänge gelernt.` : "Keine eigenen Mix-Übergänge gefunden.");
+        }
       } catch (e) {
         console.error(e);
         notify("Lernen fehlgeschlagen: " + e.message, true);
