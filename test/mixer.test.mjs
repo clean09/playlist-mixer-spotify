@@ -74,6 +74,32 @@ test("track seeds preserve Spotify artists through conversion and diversity sele
   assert.match(read("src/95-start.js"), /const artists = artistsFromGql\(t\)/);
   assert.match(read("src/95-start.js"), /sub: artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists,/);
 });
+test("replacing rejected songs keeps the wished number of songs per artist", () => {
+  const review = ({ want, rejected, pool, bandFirst = false }) => {
+    const handlers = {};
+    const root = { querySelector: (q) => ({ scrollTop: 0, addEventListener: (_t, f) => (handlers[q] = f) }), querySelectorAll: () => [] };
+    const state = { maxPerArtist: 3, rejected: new Set(), seeds: [{ type: "artist", name: "Band X", want }] };
+    const ctx = vm.createContext({ console, state, root_: root, esc: String, setTimeout() {}, notify() {} });
+    vm.runInContext(read("src/20-vorschlaege.js") + read("src/70-oberflaeche.js") + "\nroot = root_; globalThis.f = renderReview;", ctx);
+    const c = (artist, i, accepted) => ({ track: { uri: artist + i, name: "s" + i, artists: [{ name: artist }] }, reasons: new Set(), accepted });
+    state.candidates = [...Array(8)].map((_, i) => c(i < (want || 3) ? "Band X" : "Fill " + i, i, i >= rejected));
+    const out = state.candidates.filter((x) => !x.accepted).map((x) => x.track.uri);
+    // The rejected songs are also still in the pool, and must not come back from there.
+    const others = [...Array(5)].map((_, i) => c("Other " + i, i)), band = [...Array(pool)].map((_, i) => c("Band X", 20 + i));
+    state.pool = [...out.map((_, i) => c("Band X", i)), ...(bandFirst ? [...band, ...others] : [...others, ...band])];
+    ctx.f();
+    handlers["#pmx-more"]();
+    const uris = state.candidates.map((x) => x.track.uri);
+    assert.equal(uris.length, 8);
+    for (const uri of out) assert.ok(!uris.includes(uri), uri + " came back");
+    return uris.filter((u) => u.startsWith("Band X")).length;
+  };
+  assert.equal(review({ want: 8, rejected: 2, pool: 5 }), 8, "fills the wish again");
+  assert.equal(review({ want: 5, rejected: 2, pool: 5 }), 5, "but not more than the wish");
+  assert.equal(review({ want: 8, rejected: 4, pool: 1 }), 5, "others take the place when the pool has no more");
+  assert.equal(review({ want: null, rejected: 4, pool: 5, bandFirst: true }), 3, "without a wish the maximum per artist applies");
+});
+
 test("keine lokalen Zusatzdienste in den ausgelieferten Dateien", () => {
   const banned = [/8790/, /8791/, /8792/, /yt-dlp/i, /youtube/i, /\bMIX_NET\s*=/];
   const shipped = ["playlistMixer.js", "install.ps1", "uninstall.ps1", "CustomApps/playlist-mixer/index.js",
