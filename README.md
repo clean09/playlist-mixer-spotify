@@ -80,6 +80,12 @@ The files in `src/` are slices of one function, joined in file name order. Edit 
 
 New here? Pick a [good first issue](https://github.com/clean09/playlist-mixer-spotify/labels/good%20first%20issue) and read [CONTRIBUTING.md](CONTRIBUTING.md). Most tasks can be done and tested without Spotify.
 
+Thanks to everyone who has made it better:
+
+<a href="https://github.com/clean09/playlist-mixer-spotify/graphs/contributors"><img src="https://contrib.rocks/image?repo=clean09/playlist-mixer-spotify" alt="Contributors"></a>
+
+More projects with beginner tasks: [segue-mixer](https://github.com/clean09/segue-mixer) (the same idea for your own files) and [loopscope](https://github.com/clean09/loopscope) (music visuals, one small file per effect).
+
 ## License
 
 [MIT](LICENSE)
