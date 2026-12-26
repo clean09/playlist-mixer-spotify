@@ -343,30 +343,87 @@ test("lyric events only match whole words and long-keyword prefixes", () => {
 });
 
 // Suchfeld mit falschem Eingabefeld und einer Suche, deren Antwort erst mit answer() kommt.
-function searchBox() {
+function searchBox(seed = false) {
   const src = read("src/50-beobachten.js");
   const timers = [], handlers = {};
   let finish;
-  const input = { value: "", addEventListener: (type, fn) => (handlers[type] = fn) };
-  const drop = { innerHTML: "", querySelectorAll: () => [] };
+  const attrs = () => ({
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    removeAttribute(name) { delete this.attributes[name]; },
+  });
+  const input = { ...attrs(), value: "", addEventListener: (type, fn) => (handlers[type] = fn), focus() {} };
+  const drop = {
+    ...attrs(), id: seed ? "pmx-drop" : "pmx-adddrop", innerHTML: "", options: [],
+    querySelectorAll(selector) {
+      assert.equal(selector, ".res");
+      this.options = Array.from(this.innerHTML.matchAll(/data-i="(\d+)"/g), ([, i]) => ({
+        ...attrs(), dataset: { i }, addEventListener(type, fn) { this[type] = fn; },
+      }));
+      return this.options;
+    },
+  };
   const ctx = vm.createContext({
     esc: String, safe: (fn) => fn(), search: () => new Promise((resolve) => (finish = resolve)),
     setTimeout: (fn) => timers.push(fn), clearTimeout: (id) => { if (id) timers[id - 1] = null; },
     document: { activeElement: input },
   });
   vm.runInContext(src.slice(src.indexOf("  function bindSongArtistSearch")) + "\nglobalThis.bind = bindSongArtistSearch;", ctx);
-  ctx.bind(input, drop, () => {});
+  if (seed) {
+    const ui = read("src/70-oberflaeche.js");
+    ctx.$ = (id) => id === "#pmx-search" ? input : drop;
+    ctx.state = { seeds: [] };
+    ctx.renderChips = () => {};
+    vm.runInContext(ui.slice(ui.indexOf('    const input = $("#pmx-search")'), ui.indexOf('    $("#pmx-learn").addEventListener')), ctx);
+  } else {
+    ctx.bind(input, drop, () => {});
+  }
   return {
-    drop,
+    input, drop,
     type: (value) => { input.value = value; handlers.input(); },
     press: (key) => handlers.keydown({ key, preventDefault() {} }),
     leave: () => { ctx.document.activeElement = null; handlers.blur(); },
     runTimers: () => timers.splice(0).forEach((fn) => fn?.()),
-    answer: async () => {
-      finish({ tracks: [{ name: "Hello", image: "", artists: [{ name: "X" }] }], artists: [] });
+    answer: async (names = ["Hello"]) => {
+      finish({ tracks: names.map((name) => ({ name, image: "", artists: [{ name: "X" }] })), artists: [] });
       await new Promise((resolve) => setImmediate(resolve));
     },
   };
+}
+
+for (const seed of [false, true]) {
+  test((seed ? "seed" : "add song") + " search exposes the active suggestion and clears it on close", async () => {
+    const box = searchBox(seed);
+    const { input, drop } = box;
+    assert.equal(input.attributes.role, "combobox");
+    assert.equal(input.attributes["aria-controls"], drop.id);
+    assert.equal(input.attributes["aria-expanded"], "false");
+    assert.equal(drop.attributes.role, "listbox");
+    box.type("rain");
+    box.runTimers();
+    await box.answer(["Rain One", "Rain Two"]);
+    assert.equal(input.attributes["aria-expanded"], "true");
+    assert.equal(drop.options.length, 2);
+    const check = (index) => {
+      assert.ok(drop.options[index].id);
+      assert.equal(input.attributes["aria-activedescendant"], drop.options[index].id);
+      drop.options.forEach((option, i) => {
+        assert.equal(option.attributes.role, "option");
+        assert.equal(option.attributes["aria-posinset"], String(i + 1));
+        assert.equal(option.attributes["aria-setsize"], "2");
+        assert.equal(option.attributes["aria-selected"], String(i === index));
+      });
+    };
+    check(0);
+    box.press("ArrowDown");
+    check(1);
+    box.press("ArrowUp");
+    check(0);
+    box.press("Escape");
+    assert.equal(input.attributes["aria-expanded"], "false");
+    assert.equal(input.attributes["aria-activedescendant"], undefined);
+    assert.equal(drop.innerHTML, "");
+  });
 }
 
 test("search results open the dropdown while the query is still there", async () => {
@@ -390,6 +447,8 @@ for (const [name, close] of [
     close(box);
     await box.answer();
     assert.equal(box.drop.innerHTML, "");
+    assert.equal(box.input.attributes["aria-expanded"], "false");
+    assert.equal(box.input.attributes["aria-activedescendant"], undefined);
   });
 }
 
