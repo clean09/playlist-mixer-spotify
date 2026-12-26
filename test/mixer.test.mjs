@@ -669,6 +669,44 @@ test("switching playlists resets seen suggestions while reloading the same playl
   assert.deepEqual(Array.from(firstB, (c) => c.track.uri).sort(), ["hit 1", "hit 2"]);
 });
 
+test("Space presses a button reached with the keyboard and otherwise toggles playback", () => {
+  const source = read("src/83-viz-oberflaeche.js");
+  const start = source.indexOf("    let keyFocus = null;"), end = source.indexOf('    window.addEventListener("keydown", viz.onKey, true);');
+  assert.ok(start >= 0 && end > start, "key handler not found");
+  const log = [];
+  let focusin;
+  const document = { activeElement: null };
+  const ctx = vm.createContext({
+    viz: {}, document, el: { addEventListener: (type, f) => { if (type === "focusin") focusin = f; } },
+    Spicetify: { Player: { togglePlay: () => log.push("togglePlay") } }, safe: (f) => f(), setTimeout() {}, vizUpdatePlayer() {},
+  });
+  vm.runInContext(source.slice(start, end), ctx);
+  // :focus-visible turns true on the key press, also for a clicked button, as in Chromium.
+  const button = (byKeyboard, tagName = "BUTTON") => {
+    const node = { tagName, type: "range", visible: byKeyboard, matches: () => node.visible, blur: () => log.push("blur") };
+    document.activeElement = node;
+    focusin({ target: node });
+    return node;
+  };
+  const space = () => {
+    log.length = 0;
+    if (document.activeElement) document.activeElement.visible = true;
+    ctx.viz.onKey({ key: " ", code: "Space", preventDefault: () => log.push("preventDefault"), stopPropagation() {} });
+    return log.join();
+  };
+
+  button(true);
+  assert.equal(space(), "", "the browser presses the button");
+  assert.equal(space(), "", "and again, the focus stays");
+  button(false);
+  assert.equal(space(), "blur,togglePlay,preventDefault", "clicked with the mouse");
+  button(true, "INPUT");
+  assert.equal(space(), "blur,togglePlay,preventDefault", "Space does nothing on a slider");
+  button(true);
+  document.activeElement = null;
+  assert.equal(space(), "togglePlay,preventDefault", "no focus");
+});
+
 test("Visualisierung verschiebt nur den letzten Klammerzusatz in die Künstlerzeile", () => {
   const ctx = vm.createContext({ esc: String, clearInterval });
   vm.runInContext(read("src/83-viz-oberflaeche.js") + "\nglobalThis.view = { viz, vizRenderTitle };", ctx);

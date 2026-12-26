@@ -4819,10 +4819,15 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
       hideT = setTimeout(() => el.classList.remove("ui"), 2500);
     });
     // Tastenkürzel (nicht, wenn ein Eingabefeld oder Auswahlmenü den Fokus hat)
+    // Mit der Tastatur angesteuerter Knopf. Schon beim Fokussieren merken: Beim Tastendruck gilt :focus-visible
+    // auch für einen Knopf, der mit der Maus angeklickt wurde.
+    let keyFocus = null;
+    el.addEventListener("focusin", (e) => { keyFocus = e.target.tagName === "BUTTON" && e.target.matches(":focus-visible") ? e.target : null; });
     viz.onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const ae = document.activeElement;
       if (ae && (/TEXTAREA|SELECT/.test(ae.tagName) || (ae.tagName === "INPUT" && ae.type !== "range") || ae.isContentEditable)) return;
+      if (ae && ae === keyFocus && (e.key === " " || e.code === "Space")) { e.stopPropagation(); return; } // der Browser drückt den Knopf
       const Pl2 = Spicetify.Player, k = e.key, kl = k.length === 1 ? k.toLowerCase() : k;
       let used = true;
       if (k === "Escape") {
