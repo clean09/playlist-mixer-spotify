@@ -2403,39 +2403,6 @@
     }));
   }
 
-  // kleine Song-Suche mit Vorschlägen beim Tippen
-  function bindTrackSearch(input, drop, onPick) {
-    let results = [], sel = 0, timer, req = 0;
-    const show = () => {
-      drop.innerHTML = results
-        .map((t, i) => `<div class="res ${i === sel ? "sel" : ""}" data-i="${i}"><img class="cov" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div></div>`)
-        .join("");
-      drop.querySelectorAll(".res").forEach((el) => el.addEventListener("mousedown", (e) => { e.preventDefault(); const i = +el.dataset.i; setTimeout(() => pick(i), 0); }));
-    };
-    const pick = (i) => { const t = results[i]; if (!t) return; results = []; input.value = ""; show(); onPick(t); };
-    input.addEventListener("input", () => {
-      clearTimeout(timer);
-      const q = input.value.trim();
-      if (q.length < 2) { results = []; return show(); }
-      timer = setTimeout(async () => {
-        const my = ++req;
-        const r = await safe(() => search(q, 12));
-        if (my !== req || !r) return;
-        results = r.tracks.slice(0, 7);
-        sel = 0;
-        show();
-      }, 220);
-    });
-    input.addEventListener("keydown", (e) => {
-      if (!results.length) return;
-      if (e.key === "ArrowDown") { sel = (sel + 1) % results.length; show(); e.preventDefault(); }
-      else if (e.key === "ArrowUp") { sel = (sel - 1 + results.length) % results.length; show(); e.preventDefault(); }
-      else if (e.key === "Enter") { pick(sel); e.preventDefault(); }
-      else if (e.key === "Escape") { results = []; show(); }
-    });
-    input.addEventListener("blur", () => setTimeout(() => { results = []; show(); }, 150));
-  }
-
   function renderExisting() {
     const src = state.src;
     const lists = state.ownLists;
