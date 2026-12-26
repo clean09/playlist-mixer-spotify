@@ -58,10 +58,10 @@
         b.disabled = true;
         try {
           const r = await quickImproveAll(u, (m) => (txt.textContent = m));
-          notify(`${r.ok} transitions improved${r.kept ? `, ${r.kept} of your own kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
+          notify(`${r.ok} transition${r.ok === 1 ? "" : "s"} improved${r.kept ? `, ${r.kept} of your own kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
         } catch (e) {
           console.error(e);
-          notify("Improving failed: " + e.message, true);
+          notify("Could not improve the transitions: " + e.message, true);
         }
         txt.textContent = "Improve with Mixer";
         b.disabled = false;
@@ -201,7 +201,7 @@
             </select></div>
         </div>
         <div class="actions">
-          ${backup ? `<button class="btn sec" id="pmx-restore" title="State from ${esc(new Date(backup.at).toLocaleString())}">Restore previous state</button>` : ""}
+          ${backup ? `<button class="btn sec" id="pmx-restore" title="Backup from ${esc(new Date(backup.at).toLocaleString())}">Restore previous state</button>` : ""}
           <button class="btn" id="pmx-remix" ${workingTracks().length >= 2 ? "" : "disabled"}>${state.target === "keep" ? "Improve transitions" : "Reorder & mix"}</button>
         </div>`;
     }
@@ -244,7 +244,7 @@
         await loadSource(src.uri);
         Object.assign(state.src, keep);
         notify(`“${t.name}” removed.`);
-      } catch (e) { console.error(e); notify("Removing failed: " + e.message, true); }
+      } catch (e) { console.error(e); notify("Could not remove the song: " + e.message, true); }
       setBusy("");
     }));
     root.querySelectorAll("[data-improve]").forEach((b) => b.addEventListener("click", async () => {
@@ -276,7 +276,7 @@
         await loadSource(src.uri);
         Object.assign(state.src, keep, { lastAdded: t.uri });
         notify(pos ? `“${t.name}” added at position ${pos} with matching transitions.` : "This song is already in the playlist.");
-      } catch (e) { console.error(e); notify("Adding failed: " + e.message, true); }
+      } catch (e) { console.error(e); notify("Could not add the song: " + e.message, true); }
       setBusy("");
     };
     root.querySelectorAll("[data-addsugg]").forEach((b) => b.addEventListener("click", () => {
@@ -313,7 +313,7 @@
         await restoreOrder(src.uri, (m) => { state.busy = m; render(); });
         await loadSource(src.uri);
         notify("Previous state restored.");
-      } catch (err) { console.error(err); notify("Restoring failed: " + err.message, true); }
+      } catch (err) { console.error(err); notify("Could not restore the playlist: " + err.message, true); }
       setBusy("");
     });
     $("#pmx-remix").addEventListener("click", async () => {
@@ -366,7 +366,7 @@
         const ok = await insertTrack(p.pl, p.track);
         drop(+b.dataset.paccept);
         notify(ok ? `“${p.track.name}” added to “${p.plName}”.` : "This song is already in the playlist.");
-      } catch (err) { console.error(err); notify("Adding failed: " + err.message, true); }
+      } catch (err) { console.error(err); notify("Could not add the song: " + err.message, true); }
       setBusy("");
     }));
     root.querySelectorAll("[data-unwatch]").forEach((b) => b.addEventListener("click", () => { setWatch(b.dataset.unwatch, "", "off"); render(); }));
@@ -374,8 +374,8 @@
       setBusy("Checking new releases …");
       try {
         const n = await checkWatches((m) => { state.busy = m; render(); });
-        notify(n ? `${n} new matching songs found.` : "No new matching songs found.");
-      } catch (err) { console.error(err); notify("Checking failed: " + err.message, true); }
+        notify(n ? `${n} new matching song${n === 1 ? "" : "s"} found.` : "No new matching songs found.");
+      } catch (err) { console.error(err); notify("Could not check for new songs: " + err.message, true); }
       setBusy("");
     });
   }

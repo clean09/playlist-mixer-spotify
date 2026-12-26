@@ -727,7 +727,7 @@
         M[i][j] = (cons.real ? 0.8 : 0) + (c ? c.cost : fallbackCost(tracks[i], tracks[j])) + (c && !c.beat ? (state.bpmMode === "strict" ? 4 : state.bpmMode === "prefer" ? 1.5 : 0) : 0); // prefer: ohne Schalter in der Oberfläche
         done++;
       }
-      onProgress?.(`Rating all possible transitions … ${Math.round((done / total) * 100)} %`);
+      onProgress?.(`Rating all possible transitions … ${Math.round((done / total) * 100)}%`);
       await sleep(0);
     }
     const units = cons.blocks?.length ? cons.blocks : tracks.map((_, i) => [i]);
@@ -799,7 +799,7 @@
       if (c < curC || Math.random() < 0.05) { cur = q; curC = c; }
       if (c < bestC) { bestC = c; bestP = q; }
       if (++rounds % 3 === 0) {
-        onProgress?.(`Looking for the best order … ${Math.min(100, Math.round(((Date.now() - t0) / (seconds * 1000)) * 100))} %`);
+        onProgress?.(`Looking for the best order … ${Math.min(100, Math.round(((Date.now() - t0) / (seconds * 1000)) * 100))}%`);
         await sleep(0);
       }
     }

@@ -1225,7 +1225,7 @@
         M[i][j] = (cons.real ? 0.8 : 0) + (c ? c.cost : fallbackCost(tracks[i], tracks[j])) + (c && !c.beat ? (state.bpmMode === "strict" ? 4 : state.bpmMode === "prefer" ? 1.5 : 0) : 0); // prefer: ohne Schalter in der Oberfläche
         done++;
       }
-      onProgress?.(`Rating all possible transitions … ${Math.round((done / total) * 100)} %`);
+      onProgress?.(`Rating all possible transitions … ${Math.round((done / total) * 100)}%`);
       await sleep(0);
     }
     const units = cons.blocks?.length ? cons.blocks : tracks.map((_, i) => [i]);
@@ -1297,7 +1297,7 @@
       if (c < curC || Math.random() < 0.05) { cur = q; curC = c; }
       if (c < bestC) { bestC = c; bestP = q; }
       if (++rounds % 3 === 0) {
-        onProgress?.(`Looking for the best order … ${Math.min(100, Math.round(((Date.now() - t0) / (seconds * 1000)) * 100))} %`);
+        onProgress?.(`Looking for the best order … ${Math.min(100, Math.round(((Date.now() - t0) / (seconds * 1000)) * 100))}%`);
         await sleep(0);
       }
     }
@@ -1711,7 +1711,7 @@
         if (!j.ok) bad.push(j);
       });
       if (!bad.length) break;
-      onProgress?.(`Fixing ${bad.length} transitions …`);
+      onProgress?.(`Fixing ${bad.length} transition${bad.length === 1 ? "" : "s"} …`);
       for (const j of bad) await put(j);
     }
     if (record) {
@@ -2315,7 +2315,7 @@
       pick.forEach((a, k) =>
         infos[k].top.slice(0, 4).forEach((t) => {
           if (inPl.has(t.uri) || seen.has(t.uri) || cands.some((c) => c.track.uri === t.uri)) return;
-          cands.push({ track: t, score: a.hop === 1 ? 1.5 : 1, reasons: new Set([`new · similar to${a.via}`]) });
+          cands.push({ track: t, score: a.hop === 1 ? 1.5 : 1, reasons: new Set([`new · similar to ${a.via}`]) });
         })
       );
     }
@@ -2393,10 +2393,10 @@
         b.disabled = true;
         try {
           const r = await quickImproveAll(u, (m) => (txt.textContent = m));
-          notify(`${r.ok} transitions improved${r.kept ? `, ${r.kept} of your own kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
+          notify(`${r.ok} transition${r.ok === 1 ? "" : "s"} improved${r.kept ? `, ${r.kept} of your own kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
         } catch (e) {
           console.error(e);
-          notify("Improving failed: " + e.message, true);
+          notify("Could not improve the transitions: " + e.message, true);
         }
         txt.textContent = "Improve with Mixer";
         b.disabled = false;
@@ -2536,7 +2536,7 @@
             </select></div>
         </div>
         <div class="actions">
-          ${backup ? `<button class="btn sec" id="pmx-restore" title="State from ${esc(new Date(backup.at).toLocaleString())}">Restore previous state</button>` : ""}
+          ${backup ? `<button class="btn sec" id="pmx-restore" title="Backup from ${esc(new Date(backup.at).toLocaleString())}">Restore previous state</button>` : ""}
           <button class="btn" id="pmx-remix" ${workingTracks().length >= 2 ? "" : "disabled"}>${state.target === "keep" ? "Improve transitions" : "Reorder & mix"}</button>
         </div>`;
     }
@@ -2579,7 +2579,7 @@
         await loadSource(src.uri);
         Object.assign(state.src, keep);
         notify(`“${t.name}” removed.`);
-      } catch (e) { console.error(e); notify("Removing failed: " + e.message, true); }
+      } catch (e) { console.error(e); notify("Could not remove the song: " + e.message, true); }
       setBusy("");
     }));
     root.querySelectorAll("[data-improve]").forEach((b) => b.addEventListener("click", async () => {
@@ -2611,7 +2611,7 @@
         await loadSource(src.uri);
         Object.assign(state.src, keep, { lastAdded: t.uri });
         notify(pos ? `“${t.name}” added at position ${pos} with matching transitions.` : "This song is already in the playlist.");
-      } catch (e) { console.error(e); notify("Adding failed: " + e.message, true); }
+      } catch (e) { console.error(e); notify("Could not add the song: " + e.message, true); }
       setBusy("");
     };
     root.querySelectorAll("[data-addsugg]").forEach((b) => b.addEventListener("click", () => {
@@ -2648,7 +2648,7 @@
         await restoreOrder(src.uri, (m) => { state.busy = m; render(); });
         await loadSource(src.uri);
         notify("Previous state restored.");
-      } catch (err) { console.error(err); notify("Restoring failed: " + err.message, true); }
+      } catch (err) { console.error(err); notify("Could not restore the playlist: " + err.message, true); }
       setBusy("");
     });
     $("#pmx-remix").addEventListener("click", async () => {
@@ -2701,7 +2701,7 @@
         const ok = await insertTrack(p.pl, p.track);
         drop(+b.dataset.paccept);
         notify(ok ? `“${p.track.name}” added to “${p.plName}”.` : "This song is already in the playlist.");
-      } catch (err) { console.error(err); notify("Adding failed: " + err.message, true); }
+      } catch (err) { console.error(err); notify("Could not add the song: " + err.message, true); }
       setBusy("");
     }));
     root.querySelectorAll("[data-unwatch]").forEach((b) => b.addEventListener("click", () => { setWatch(b.dataset.unwatch, "", "off"); render(); }));
@@ -2709,8 +2709,8 @@
       setBusy("Checking new releases …");
       try {
         const n = await checkWatches((m) => { state.busy = m; render(); });
-        notify(n ? `${n} new matching songs found.` : "No new matching songs found.");
-      } catch (err) { console.error(err); notify("Checking failed: " + err.message, true); }
+        notify(n ? `${n} new matching song${n === 1 ? "" : "s"} found.` : "No new matching songs found.");
+      } catch (err) { console.error(err); notify("Could not check for new songs: " + err.message, true); }
       setBusy("");
     });
   }
@@ -3079,7 +3079,7 @@
             </select></div>
       </div>
       <div>
-        <label for="pmx-ratio">Blend: <span id="pmx-mixlbl"></span></label>
+        <label for="pmx-ratio">Balance: <span id="pmx-mixlbl"></span></label>
         <input type="range" id="pmx-ratio" min="0" max="100" step="10" value="${state.themeMix}" style="width:100%">
         <div class="hint">Left: songs that match your artists · Right: typical songs for the theme</div>
       </div>
@@ -3114,7 +3114,7 @@
 
     const renderChips = () => {
       $("#pmx-chips").innerHTML = state.seeds
-        .map((s, i) => `<span class="chip">${s.image ? `<img src="${esc(s.image)}">` : s.type === "artist" ? "🎤" : "🎵"}<span>${esc(s.name)}</span>${s.type === "artist" ? `<select class="want" data-want="${i}" title="How many songs by this artist">${[null, 3, 5, 8, 12, 20, ...(s.want && ![3, 5, 8, 12, 20].includes(s.want) ? [s.want] : [])].map((v) => `<option value="${v || ""}" ${(s.want || null) === v ? "selected" : ""}>${v ? v + " Songs" : "normal"}</option>`).join("")}</select>` : ""}<button data-rm="${i}" title="Remove">✕</button></span>`)
+        .map((s, i) => `<span class="chip">${s.image ? `<img src="${esc(s.image)}">` : s.type === "artist" ? "🎤" : "🎵"}<span>${esc(s.name)}</span>${s.type === "artist" ? `<select class="want" data-want="${i}" title="How many songs by this artist">${[null, 3, 5, 8, 12, 20, ...(s.want && ![3, 5, 8, 12, 20].includes(s.want) ? [s.want] : [])].map((v) => `<option value="${v || ""}" ${(s.want || null) === v ? "selected" : ""}>${v ? v + " songs" : "normal"}</option>`).join("")}</select>` : ""}<button data-rm="${i}" title="Remove">✕</button></span>`)
         .join("");
       root.querySelectorAll("[data-want]").forEach((sel) => sel.addEventListener("change", () => setTimeout(() => { state.seeds[+sel.dataset.want].want = sel.value ? +sel.value : null; renderChips(); }, 0)));
       root.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => setTimeout(() => { state.seeds.splice(+b.dataset.rm, 1); renderChips(); }, 0)));
@@ -3210,11 +3210,11 @@
         if (pr === prev && prev.samples.length) {
           notify(`No transitions found. The saved profile (${prev.samples.length}) was kept.`);
         } else {
-          notify(pr.samples.length ? `${pr.samples.length} transitions learned.` : "None of your own mix transitions were found.");
+          notify(pr.samples.length ? `${pr.samples.length} transition${pr.samples.length === 1 ? "" : "s"} learned.` : "None of your own mix transitions were found.");
         }
       } catch (e) {
         console.error(e);
-        notify("Learning failed: " + e.message, true);
+        notify("Could not learn from mixes: " + e.message, true);
       }
       setBusy("");
     });
@@ -3230,7 +3230,7 @@
           .filter((s) => s.type === "track")
           .map((s) => ({ track: seedTrackToTrack(s), score: 99, reasons: new Set(["Your example"]), accepted: true }));
         const { picked, rest, short } = pickDiverse(sorted, Math.max(0, state.count - seedTracks.length), seedTracks, state.maxPerArtist, artistWishes());
-        if (short.length) notify("Fewer songs found than requested: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} von ${x.want})`).join(", "));
+        if (short.length) notify("Fewer songs found than requested: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} of ${x.want})`).join(", "));
         state.candidates = [...seedTracks, ...picked.map((c) => ({ ...c, accepted: true }))];
         state.pool = rest;
         if (!picked.length) notify("No suggestions found. Try another theme.", true);
@@ -3421,7 +3421,7 @@
       setBusy("Looking for striking anchor points …");
       try {
         const n = await autoAnchors((k, m) => { state.busy = `Looking for striking anchor points … ${k}/${m}`; render(); });
-        Spicetify.showNotification(n ? `${n} transitions now hold on to a striking point.` : "No anchor was better than the free plan.");
+        Spicetify.showNotification(n ? `${n} transition${n === 1 ? " now uses" : "s now use"} a striking point.` : "No anchor was better than the free plan.");
       } catch (e) { console.warn("[PlaylistMixer] anchors", e); }
       state.busy = ""; render();
     });
@@ -3450,11 +3450,11 @@
           ? await applyToExisting((m) => { state.busy = m; render(); })
           : await createMixedPlaylist(name, (m) => { state.busy = m; render(); });
         if (r.backupPartial) {
-          notify(`“${state.src.name}” reordered, ${r.ok} transitions set. Storage full: newly added songs will not be removed automatically when you restore.`, true);
+          notify(`“${state.src.name}” reordered, ${r.ok} transition${r.ok === 1 ? "" : "s"} set. Storage full: newly added songs will not be removed automatically when you restore.`, true);
         } else {
           notify(inplace
-            ? `“${state.src.name}” reordered, ${r.ok} transitions set${r.kept ? `, ${r.kept} kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`
-            : `“${name}” created, ${r.ok} transitions set${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
+            ? `“${state.src.name}” reordered, ${r.ok} transition${r.ok === 1 ? "" : "s"} set${r.kept ? `, ${r.kept} kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`
+            : `“${name}” created, ${r.ok} transition${r.ok === 1 ? "" : "s"} set${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
         }
         if (inplace) state.src = null;
         closeModal();
@@ -4715,7 +4715,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
         <button class="pmx-viz-pill" data-c="lyrics">Lyrics</button>
         <button class="pmx-viz-pill" data-c="themefx" title="Turn the effects layer of the theme (leaves, snow, stars …) on or off">Theme effects</button>
         <button class="pmx-viz-pill" data-c="drops" title="Crossfade to another style at drops and choruses (only with Style · Auto)">Change style at drops</button>
-        <select class="pmx-viz-sel" data-c="sync">${[-0.8, -0.6, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8].map((v) => `<option value="${v}">Lyrics sync · ${v > 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")} s</option>`).join("")}</select>
+        <select class="pmx-viz-sel" data-c="sync">${[-0.8, -0.6, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8].map((v) => `<option value="${v}">Lyrics sync · ${v > 0 ? "+" : ""}${v.toFixed(1)} s</option>`).join("")}</select>
         <button class="pmx-viz-pill" data-c="win" title="Fill the whole Spotify window (the taskbar stays visible)">Window</button>
         <button class="pmx-viz-pill" data-c="fs">Full screen</button>
         <button class="pmx-viz-pill" data-c="close">Close ✕</button>
@@ -4851,7 +4851,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
         safe(() => Pl2.seek(p)); vizToast((k === "ArrowRight" ? "+10 s · " : "−10 s · ") + fmtMs(p));
       } else if (k === "ArrowUp" || k === "ArrowDown") {
         const v = Math.min(1, Math.max(0, Math.round(((Pl2.getVolume?.() ?? 0.5) + (k === "ArrowUp" ? 0.05 : -0.05)) * 100) / 100));
-        safe(() => Pl2.setVolume(v)); vizToast("Volume · " + Math.round(v * 100) + " %");
+        safe(() => Pl2.setVolume(v)); vizToast("Volume · " + Math.round(v * 100) + "%");
       } else if (kl === "s") {
         const keys = Object.keys(VIZ_STYLES), cur = viz.xf?.kind === "drop" ? viz.xf.style : viz.style, nx = keys[(keys.indexOf(cur) + 1) % keys.length];
         viz.styleChoice = nx; store("vizStyle", nx); $v('[data-c="style"]').value = nx; vizStartXf(nx, 1.2); vizToast("Style · " + VIZ_STYLES[nx]);
@@ -6117,12 +6117,12 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.);vec4 o=vec4(0.);
   // Zähler für gefundene neue Songs am Symbol der Seite bzw. am Button
   function updateBadge() {
     const n = (store("pending") || []).length;
-    if (topBtn) try { topBtn.label = n ? `Playlist Mixer – ${n} new songs` : "Playlist Mixer"; } catch {}
+    if (topBtn) try { topBtn.label = n ? `Playlist Mixer – ${n} new song${n === 1 ? "" : "s"}` : "Playlist Mixer"; } catch {}
     const els = topBtn?.element ? [topBtn.element] : [...document.querySelectorAll('a[href="/playlist-mixer"], [aria-label="Playlist Mixer"], [aria-label^="Playlist Mixer –"]')].filter((e) => !e.closest(".pmx-page"));
     for (const el of els) {
       el.classList.add("pmx-top");
       el.dataset.pmxCount = n ? String(n) : "";
-      el.title = n ? `Playlist Mixer – ${n} new songs` : "Playlist Mixer";
+      el.title = n ? `Playlist Mixer – ${n} new song${n === 1 ? "" : "s"}` : "Playlist Mixer";
     }
   }
   updateBadge();

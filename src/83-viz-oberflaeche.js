@@ -64,7 +64,7 @@
         <button class="pmx-viz-pill" data-c="lyrics">Lyrics</button>
         <button class="pmx-viz-pill" data-c="themefx" title="Turn the effects layer of the theme (leaves, snow, stars …) on or off">Theme effects</button>
         <button class="pmx-viz-pill" data-c="drops" title="Crossfade to another style at drops and choruses (only with Style · Auto)">Change style at drops</button>
-        <select class="pmx-viz-sel" data-c="sync">${[-0.8, -0.6, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8].map((v) => `<option value="${v}">Lyrics sync · ${v > 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")} s</option>`).join("")}</select>
+        <select class="pmx-viz-sel" data-c="sync">${[-0.8, -0.6, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8].map((v) => `<option value="${v}">Lyrics sync · ${v > 0 ? "+" : ""}${v.toFixed(1)} s</option>`).join("")}</select>
         <button class="pmx-viz-pill" data-c="win" title="Fill the whole Spotify window (the taskbar stays visible)">Window</button>
         <button class="pmx-viz-pill" data-c="fs">Full screen</button>
         <button class="pmx-viz-pill" data-c="close">Close ✕</button>
@@ -200,7 +200,7 @@
         safe(() => Pl2.seek(p)); vizToast((k === "ArrowRight" ? "+10 s · " : "−10 s · ") + fmtMs(p));
       } else if (k === "ArrowUp" || k === "ArrowDown") {
         const v = Math.min(1, Math.max(0, Math.round(((Pl2.getVolume?.() ?? 0.5) + (k === "ArrowUp" ? 0.05 : -0.05)) * 100) / 100));
-        safe(() => Pl2.setVolume(v)); vizToast("Volume · " + Math.round(v * 100) + " %");
+        safe(() => Pl2.setVolume(v)); vizToast("Volume · " + Math.round(v * 100) + "%");
       } else if (kl === "s") {
         const keys = Object.keys(VIZ_STYLES), cur = viz.xf?.kind === "drop" ? viz.xf.style : viz.style, nx = keys[(keys.indexOf(cur) + 1) % keys.length];
         viz.styleChoice = nx; store("vizStyle", nx); $v('[data-c="style"]').value = nx; vizStartXf(nx, 1.2); vizToast("Style · " + VIZ_STYLES[nx]);

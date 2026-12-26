@@ -47,7 +47,7 @@ For each pair of songs it scores many candidates (exit point, entry point, lengt
 - not skipping too much of either song
 - your preferred transition length, and what was learned from real mixes
 
-If the tempos are within about 8 %, the transition can be beatmatched. Otherwise it is planned without a beat, kept short, and usually gets an echo or reverb tail. The playlist order is then optimized so that the sum of all transitions is as good as possible.
+If the tempos are within about 8%, the transition can be beatmatched. Otherwise it is planned without a beat, kept short, and usually gets an echo or reverb tail. The playlist order is then optimized so that the sum of all transitions is as good as possible.
 
 ## Develop
 
@@ -71,7 +71,7 @@ The files in `src/` are slices of one function, joined in file name order. Edit 
 ## Known limits
 
 - It uses internal Spotify interfaces and can break after a Spotify update.
-- Beatmatching only works up to about 8 % tempo difference.
+- Beatmatching only works up to about 8% tempo difference.
 
 ## Contribute
 

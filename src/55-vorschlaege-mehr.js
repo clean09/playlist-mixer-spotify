@@ -100,7 +100,7 @@
       pick.forEach((a, k) =>
         infos[k].top.slice(0, 4).forEach((t) => {
           if (inPl.has(t.uri) || seen.has(t.uri) || cands.some((c) => c.track.uri === t.uri)) return;
-          cands.push({ track: t, score: a.hop === 1 ? 1.5 : 1, reasons: new Set([`new · similar to${a.via}`]) });
+          cands.push({ track: t, score: a.hop === 1 ? 1.5 : 1, reasons: new Set([`new · similar to ${a.via}`]) });
         })
       );
     }

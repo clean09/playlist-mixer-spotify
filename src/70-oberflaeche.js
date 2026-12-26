@@ -84,7 +84,7 @@
             </select></div>
       </div>
       <div>
-        <label for="pmx-ratio">Blend: <span id="pmx-mixlbl"></span></label>
+        <label for="pmx-ratio">Balance: <span id="pmx-mixlbl"></span></label>
         <input type="range" id="pmx-ratio" min="0" max="100" step="10" value="${state.themeMix}" style="width:100%">
         <div class="hint">Left: songs that match your artists · Right: typical songs for the theme</div>
       </div>
@@ -119,7 +119,7 @@
 
     const renderChips = () => {
       $("#pmx-chips").innerHTML = state.seeds
-        .map((s, i) => `<span class="chip">${s.image ? `<img src="${esc(s.image)}">` : s.type === "artist" ? "🎤" : "🎵"}<span>${esc(s.name)}</span>${s.type === "artist" ? `<select class="want" data-want="${i}" title="How many songs by this artist">${[null, 3, 5, 8, 12, 20, ...(s.want && ![3, 5, 8, 12, 20].includes(s.want) ? [s.want] : [])].map((v) => `<option value="${v || ""}" ${(s.want || null) === v ? "selected" : ""}>${v ? v + " Songs" : "normal"}</option>`).join("")}</select>` : ""}<button data-rm="${i}" title="Remove">✕</button></span>`)
+        .map((s, i) => `<span class="chip">${s.image ? `<img src="${esc(s.image)}">` : s.type === "artist" ? "🎤" : "🎵"}<span>${esc(s.name)}</span>${s.type === "artist" ? `<select class="want" data-want="${i}" title="How many songs by this artist">${[null, 3, 5, 8, 12, 20, ...(s.want && ![3, 5, 8, 12, 20].includes(s.want) ? [s.want] : [])].map((v) => `<option value="${v || ""}" ${(s.want || null) === v ? "selected" : ""}>${v ? v + " songs" : "normal"}</option>`).join("")}</select>` : ""}<button data-rm="${i}" title="Remove">✕</button></span>`)
         .join("");
       root.querySelectorAll("[data-want]").forEach((sel) => sel.addEventListener("change", () => setTimeout(() => { state.seeds[+sel.dataset.want].want = sel.value ? +sel.value : null; renderChips(); }, 0)));
       root.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => setTimeout(() => { state.seeds.splice(+b.dataset.rm, 1); renderChips(); }, 0)));
@@ -215,11 +215,11 @@
         if (pr === prev && prev.samples.length) {
           notify(`No transitions found. The saved profile (${prev.samples.length}) was kept.`);
         } else {
-          notify(pr.samples.length ? `${pr.samples.length} transitions learned.` : "None of your own mix transitions were found.");
+          notify(pr.samples.length ? `${pr.samples.length} transition${pr.samples.length === 1 ? "" : "s"} learned.` : "None of your own mix transitions were found.");
         }
       } catch (e) {
         console.error(e);
-        notify("Learning failed: " + e.message, true);
+        notify("Could not learn from mixes: " + e.message, true);
       }
       setBusy("");
     });
@@ -235,7 +235,7 @@
           .filter((s) => s.type === "track")
           .map((s) => ({ track: seedTrackToTrack(s), score: 99, reasons: new Set(["Your example"]), accepted: true }));
         const { picked, rest, short } = pickDiverse(sorted, Math.max(0, state.count - seedTracks.length), seedTracks, state.maxPerArtist, artistWishes());
-        if (short.length) notify("Fewer songs found than requested: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} von ${x.want})`).join(", "));
+        if (short.length) notify("Fewer songs found than requested: " + short.map((x) => `${state.seeds.find((y) => y.name.toLowerCase() === x.name)?.name || x.name} (${x.got} of ${x.want})`).join(", "));
         state.candidates = [...seedTracks, ...picked.map((c) => ({ ...c, accepted: true }))];
         state.pool = rest;
         if (!picked.length) notify("No suggestions found. Try another theme.", true);
@@ -426,7 +426,7 @@
       setBusy("Looking for striking anchor points …");
       try {
         const n = await autoAnchors((k, m) => { state.busy = `Looking for striking anchor points … ${k}/${m}`; render(); });
-        Spicetify.showNotification(n ? `${n} transitions now hold on to a striking point.` : "No anchor was better than the free plan.");
+        Spicetify.showNotification(n ? `${n} transition${n === 1 ? " now uses" : "s now use"} a striking point.` : "No anchor was better than the free plan.");
       } catch (e) { console.warn("[PlaylistMixer] anchors", e); }
       state.busy = ""; render();
     });
@@ -455,11 +455,11 @@
           ? await applyToExisting((m) => { state.busy = m; render(); })
           : await createMixedPlaylist(name, (m) => { state.busy = m; render(); });
         if (r.backupPartial) {
-          notify(`“${state.src.name}” reordered, ${r.ok} transitions set. Storage full: newly added songs will not be removed automatically when you restore.`, true);
+          notify(`“${state.src.name}” reordered, ${r.ok} transition${r.ok === 1 ? "" : "s"} set. Storage full: newly added songs will not be removed automatically when you restore.`, true);
         } else {
           notify(inplace
-            ? `“${state.src.name}” reordered, ${r.ok} transitions set${r.kept ? `, ${r.kept} kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`
-            : `“${name}” created, ${r.ok} transitions set${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
+            ? `“${state.src.name}” reordered, ${r.ok} transition${r.ok === 1 ? "" : "s"} set${r.kept ? `, ${r.kept} kept` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`
+            : `“${name}” created, ${r.ok} transition${r.ok === 1 ? "" : "s"} set${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
         }
         if (inplace) state.src = null;
         closeModal();

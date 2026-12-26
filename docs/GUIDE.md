@@ -29,7 +29,7 @@ To remove the Mixer, run `Uninstall.cmd`. To restore Spotify without any Spiceti
 ## Create a mixed playlist
 
 1. Enter a "Theme", for example "autumn", and optionally artists or songs as examples. Pick suggestions as you type.
-2. Set "Blend" between songs common in playlists for the theme and songs that fit your example artists. The artist side uses radio, top songs, related artists, and audio features for mood. On each example artist's chip, choose how many songs to include (3–20). "Max. per artist" limits the other artists; "Number of songs" sets the playlist length.
+2. Set "Balance" between songs common in playlists for the theme and songs that fit your example artists. The artist side uses radio, top songs, related artists, and audio features for mood. On each example artist's chip, choose how many songs to include (3–20). "Max. per artist" limits the other artists; "Number of songs" sets the playlist length.
 3. Review the suggestions: ▶ previews, ✓ keeps, and ✕ rejects a song. Use "Replace rejected" for replacements.
 4. Start the mix. It takes around 10–60 seconds depending on "Thoroughness". The Mixer compares hundreds of options per pair using:
    - Spotify's vocal detection, to avoid overlapping voices, cutting a sentence, or starting halfway through one.

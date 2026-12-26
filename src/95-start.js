@@ -78,12 +78,12 @@
   // Zähler für gefundene neue Songs am Symbol der Seite bzw. am Button
   function updateBadge() {
     const n = (store("pending") || []).length;
-    if (topBtn) try { topBtn.label = n ? `Playlist Mixer – ${n} new songs` : "Playlist Mixer"; } catch {}
+    if (topBtn) try { topBtn.label = n ? `Playlist Mixer – ${n} new song${n === 1 ? "" : "s"}` : "Playlist Mixer"; } catch {}
     const els = topBtn?.element ? [topBtn.element] : [...document.querySelectorAll('a[href="/playlist-mixer"], [aria-label="Playlist Mixer"], [aria-label^="Playlist Mixer –"]')].filter((e) => !e.closest(".pmx-page"));
     for (const el of els) {
       el.classList.add("pmx-top");
       el.dataset.pmxCount = n ? String(n) : "";
-      el.title = n ? `Playlist Mixer – ${n} new songs` : "Playlist Mixer";
+      el.title = n ? `Playlist Mixer – ${n} new song${n === 1 ? "" : "s"}` : "Playlist Mixer";
     }
   }
   updateBadge();

@@ -167,7 +167,7 @@
         if (!j.ok) bad.push(j);
       });
       if (!bad.length) break;
-      onProgress?.(`Fixing ${bad.length} transitions …`);
+      onProgress?.(`Fixing ${bad.length} transition${bad.length === 1 ? "" : "s"} …`);
       for (const j of bad) await put(j);
     }
     if (record) {
