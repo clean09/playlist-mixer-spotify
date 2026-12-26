@@ -1612,13 +1612,9 @@
       .filter(Boolean);
   }
 
-  async function loadSource(uri) {
-    const raw = await playlistItems(uri);
-    const meta = await safe(() => P.PlaylistAPI.getMetadata(uri));
+  // vorhandene Übergänge prüfen: gültig? von dir gebaut oder von der Erweiterung?
+  async function readTransitions(uri, items) {
     const written = store("written") || {};
-    const items = itemsToTracks(raw).slice(0, 150);
-    const keepLink = new Set();
-    // vorhandene Übergänge prüfen: gültig? von dir gebaut oder von der Erweiterung?
     await pool(items.slice(0, -1).map((_, i) => i), 4, async (i) => {
       const a = items[i], b = items[i + 1];
       if (!a.hasAttr) return;
@@ -1626,8 +1622,15 @@
       if (!t) { a.customState = "broken"; return; }
       a.customTr = t;
       a.customState = written[`${uri}|${a.uid}`] === sig(t) ? "ours" : "yours";
-      if (a.customState === "yours") keepLink.add(a.uid); // von dir gebaute Übergänge bleiben standardmäßig
     });
+  }
+
+  async function loadSource(uri) {
+    const raw = await playlistItems(uri);
+    const meta = await safe(() => P.PlaylistAPI.getMetadata(uri));
+    const items = itemsToTracks(raw).slice(0, 150);
+    await readTransitions(uri, items);
+    const keepLink = new Set(items.filter((t) => t.customState === "yours").map((t) => t.uid)); // von dir gebaute Übergänge bleiben standardmäßig
     if (state.suggFor !== uri) {
       state.suggFor = uri;
       state.suggSeen = new Set();
@@ -1670,6 +1673,16 @@
       if (c < bc) { bc = c; best = g; }
     }
     return best;
+  }
+  // Beim Einfügen zusammenbleiben: deine Übergänge und, bei geöffneter Playlist, deine 🔗-Paare
+  async function markKeptPairs(uri, tracks) {
+    await readTransitions(uri, tracks);
+    const open = state.src?.uri === uri ? state.src : null;
+    const linked = (a, b) => !!open?.keepLink.has(a.uid) && open.items[open.items.findIndex((x) => x.uid === a.uid) + 1]?.uid === b.uid;
+    tracks.forEach((a, i) => {
+      const b = tracks[i + 1];
+      a.keepNext = b && (a.customState === "yours" || linked(a, b)) ? b.uid : null;
+    });
   }
   // Reihenfolge behalten, neue Songs an der jeweils besten Stelle einfügen
   function keepOrder(tracks) {
@@ -2014,6 +2027,7 @@
     const all = [...tracks, t];
     await pool(all, 6, (x) => features(x));
     await analyzeTracks(all);
+    await markKeptPairs(uri, tracks);
     const g = bestGap(tracks, t);
     await addAndAssign(uri, [t], g === 0 ? { before: "start" } : { after: { uid: tracks[g - 1].uid } });
     if (!t.uid) return false;

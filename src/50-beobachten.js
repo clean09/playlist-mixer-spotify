@@ -9,6 +9,7 @@
     const all = [...tracks, t];
     await pool(all, 6, (x) => features(x));
     await analyzeTracks(all);
+    await markKeptPairs(uri, tracks);
     const g = bestGap(tracks, t);
     await addAndAssign(uri, [t], g === 0 ? { before: "start" } : { after: { uid: tracks[g - 1].uid } });
     if (!t.uid) return false;
