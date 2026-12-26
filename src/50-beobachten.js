@@ -11,7 +11,7 @@
     await analyzeTracks(all);
     const g = bestGap(tracks, t);
     await addAndAssign(uri, [t], g === 0 ? { before: "start" } : { after: { uid: tracks[g - 1].uid } });
-    if (!t.uid) return false;
+    if (!t.uid) throw new Error("Spotify hat den Song noch nicht in der Playlist angezeigt.");
     if (tracks.some((x) => x.hasAttr)) {
       const jobs = [];
       for (const [a, b] of [[tracks[g - 1], t], [t, tracks[g]]]) {
@@ -55,17 +55,24 @@
           const prof = await playlistProfile(tracks);
           await pool(fresh, 6, (t) => features(t));
           for (const t of fresh) {
-            seen.add(t.uri);
             // neue Songs von Künstlern, die schon in der Playlist sind, bekommen einen kleinen Bonus
-            if (fitDistance(t, prof) - 0.08 > prof.threshold) continue;
+            if (fitDistance(t, prof) - 0.08 > prof.threshold) { seen.add(t.uri); continue; }
             found++;
             if (w.mode === "auto") {
-              if (await safe(() => insertTrack(uri, t))) notify(`„${t.name}“ von ${t.artists[0]?.name} zu „${w.name}“ hinzugefügt.`);
+              try {
+                if (await insertTrack(uri, t)) notify(`„${t.name}“ von ${t.artists[0]?.name} zu „${w.name}“ hinzugefügt.`);
+              } catch (e) {
+                console.warn("[PlaylistMixer] Automatisch hinzufügen", e);
+                // Nicht als gesehen merken: Die nächste Prüfung versucht es noch einmal.
+                // Mit uid ist der Song schon drin, nur sein Übergang fehlt.
+                if (!t.uid) continue;
+              }
             } else {
               const pending = store("pending") || [];
               if (!pending.some((p) => p.pl === uri && p.track.uri === t.uri)) pending.push({ pl: uri, plName: w.name, track: t, at: Date.now() });
               store("pending", pending);
             }
+            seen.add(t.uri);
           }
         }
         const ws = store("watches") || {};
