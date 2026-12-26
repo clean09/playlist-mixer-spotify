@@ -403,15 +403,18 @@
       if (!e.image && image) e.image = image;
       freq.set(uri, e);
     };
+    let complete = true;
     const lib = await safe(() => P.LibraryAPI.getContents({ filters: ["1"], limit: 300 }));
+    if (lib === null) complete = false;
     (lib?.items || []).forEach((a) => bump(a.uri, a.name, a.images?.[0]?.url, 3));
     for (const pl of (await ownPlaylists()).slice(0, 50)) {
-      const items = (await safe(() => playlistItems(pl.uri))) || [];
+      const items = await safe(() => playlistItems(pl.uri));
+      if (items === null) { complete = false; continue; }
       items.slice(0, 150).forEach((i) => (i.artists || []).forEach((a) => bump(a.uri, a.name, "", 1)));
     }
     const all = [...freq.values()].sort((a, b) => b.n - a.n);
     const res = { at: Date.now(), known: all.map((a) => a.uri), taste: all.slice(0, 25) };
-    store("known", res);
+    if (complete) store("known", res);
     return { known: new Set(res.known), taste: res.taste };
   }
 
