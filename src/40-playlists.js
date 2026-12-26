@@ -88,12 +88,12 @@
       state.suggFor = uri;
       state.suggSeen = new Set();
       state.suggSeenKeys = new Set();
+      state.songSugg = null;
     }
     state.src = {
       uri, name: meta?.name || "Playlist", items, keepPos: new Set(), keepLink, removed: new Set(), added: [],
       skipped: raw.length - items.length,
     };
-    state.songSugg = null;
   }
 
   function workingTracks() {
