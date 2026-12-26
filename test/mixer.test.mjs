@@ -1039,3 +1039,53 @@ test("learn() keeps the saved profile when a run finds no transitions", async ()
   assert.equal(storedProfile.samples.length, 1);
   assert.equal(res, saved);
 });
+
+test("knownArtists() does not cache when a request fails, and caches when all succeed", async () => {
+  const src = read("src/40-playlists.js");
+  const start = src.indexOf("  async function knownArtists()");
+  const end = src.indexOf("\n  }", start) + 4;
+  assert.ok(start >= 0 && end > start, "knownArtists() not found");
+
+  const saved = new Map();
+  let libFail = true;
+  let plFail = false;
+  const ctx = {
+    store: (k, v) => {
+      if (v === undefined) return saved.get(k) || null;
+      saved.set(k, v);
+      return true;
+    },
+    safe: async (fn) => { try { return await fn(); } catch { return null; } },
+    P: {
+      LibraryAPI: {
+        getContents: async () => {
+          if (libFail) throw new Error("lib boom");
+          return { items: [{ uri: "spotify:artist:1", name: "Artist 1" }] };
+        },
+      },
+    },
+    ownPlaylists: async () => [{ uri: "spotify:playlist:p1" }],
+    playlistItems: async () => {
+      if (plFail) throw new Error("pl boom");
+      return [{ artists: [{ uri: "spotify:artist:2", name: "Artist 2" }] }];
+    },
+  };
+  const knownArtists = vm.runInNewContext(`(${src.slice(start, end)})`, ctx);
+
+  const r1 = await knownArtists();
+  assert.equal(r1.known.has("spotify:artist:2"), true);
+  assert.equal(saved.has("known"), false);
+
+  libFail = false;
+  plFail = true;
+  const r2 = await knownArtists();
+  assert.equal(r2.known.has("spotify:artist:1"), true);
+  assert.equal(saved.has("known"), false);
+
+  plFail = false;
+  const r3 = await knownArtists();
+  assert.equal(r3.known.has("spotify:artist:1"), true);
+  assert.equal(r3.known.has("spotify:artist:2"), true);
+  assert.equal(saved.has("known"), true);
+  assert.equal(saved.get("known").known.length, 2);
+});
