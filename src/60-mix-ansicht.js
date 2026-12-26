@@ -143,11 +143,11 @@
             const row = `<div class="trk ${rm ? "rm" : ""}">
               <span class="muted" style="width:22px;text-align:right;flex:none">${i + 1}</span>
               ${trackMeta(t)}
-              <button class="ib ${pin ? "yes" : ""}" data-pin="${i}" title="Platz behalten" ${rm ? "disabled" : ""}>📌</button>
-              <button class="ib ${src.confirmRm === t.uid ? "no wide" : ""}" data-rm="${i}" title="Aus der Playlist entfernen">${src.confirmRm === t.uid ? "Entfernen?" : "✕"}</button>
+              <button class="ib ${pin ? "yes" : ""}" data-pin="${i}" aria-label="Platz von ${quoted(t)} behalten" aria-pressed="${pin}" title="Platz behalten" ${rm ? "disabled" : ""}>📌</button>
+              <button class="ib ${src.confirmRm === t.uid ? "no wide" : ""}" data-rm="${i}" aria-label="${src.confirmRm === t.uid ? `Entfernen? ${quoted(t)}` : `${quoted(t)} aus der Playlist entfernen`}" title="Aus der Playlist entfernen">${src.confirmRm === t.uid ? "Entfernen?" : "✕"}</button>
             </div>`;
             const between = i < src.items.length - 1
-              ? `<div class="lnk"><button class="lb ${link ? "on" : ""}" data-link="${i}" title="Diese zwei Songs zusammen lassen">🔗 ${link ? "bleibt zusammen" : ""}</button><button class="lb" data-improve="${i}" title="Nur diesen Übergang neu berechnen (mehrmals = andere Variante)">✨ verbessern</button><span class="muted">${esc(stateTxt[t.customState || "auto"])}</span></div>`
+              ? `<div class="lnk"><button class="lb ${link ? "on" : ""}" data-link="${i}" aria-label="${quoted(t)} und ${quoted(src.items[i + 1])} zusammen lassen" aria-pressed="${link}" title="Diese zwei Songs zusammen lassen">🔗 ${link ? "bleibt zusammen" : ""}</button><button class="lb" data-improve="${i}" aria-label="Übergang verbessern: ${quoted(t)} → ${quoted(src.items[i + 1])}" title="Nur diesen Übergang neu berechnen (mehrmals = andere Variante)">✨ verbessern</button><span class="muted">${esc(stateTxt[t.customState || "auto"])}</span></div>`
               : "";
             return row + between;
           })
@@ -162,7 +162,7 @@
           <select id="pmx-suggmode" aria-label="Art der Song-Vorschläge" style="width:auto">${Object.entries(SUGG_MODES).map(([v, l]) => `<option value="${v}" ${state.suggMode === v ? "selected" : ""}>${l}</option>`).join("")}</select>
           <button class="btn sec" id="pmx-songsugg">${state.songSugg ? "Andere Vorschläge" : "Passende Songs vorschlagen"}</button>
         </div>
-        ${state.songSugg ? `<div class="list" style="max-height:30vh">${state.songSugg.map((c, i) => `<div class="trk"><button class="ib" data-play-sugg="${i}" aria-label="Anhören" title="Anhören">▶</button>${trackMeta(c.track)}<div class="side" style="max-width:30%">${[...c.reasons].slice(0, 1).map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div><button class="ib yes" data-addsugg="${i}" title="An der besten Stelle einfügen">+</button></div>`).join("") || `<div class="muted">Keine Vorschläge gefunden.</div>`}</div>` : ""}
+        ${state.songSugg ? `<div class="list" style="max-height:30vh">${state.songSugg.map((c, i) => `<div class="trk"><button class="ib" data-play-sugg="${i}" aria-label="${quoted(c.track)} anhören" title="Anhören">▶</button>${trackMeta(c.track)}<div class="side" style="max-width:30%">${[...c.reasons].slice(0, 1).map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div><button class="ib yes" data-addsugg="${i}" aria-label="${quoted(c.track)} an der besten Stelle einfügen" title="An der besten Stelle einfügen">+</button></div>`).join("") || `<div class="muted">Keine Vorschläge gefunden.</div>`}</div>` : ""}
         <div class="grid">
           <div><label for="pmx-target">Ergebnis</label>
             <select id="pmx-target">
@@ -342,11 +342,11 @@
       neue Songs veröffentlicht haben und ob diese vom Klang her zur Playlist passen. Passende Songs landen hier – oder direkt in der Playlist,
       an der Stelle mit den besten Übergängen. Beobachten stellst du unter „Bestehende Playlist“ ein.</div>`;
     html += wl.length
-      ? `<div role="group" aria-labelledby="pmx-watched-label"><label id="pmx-watched-label">Beobachtet</label>${wl.map(([uri, w]) => `<div class="trk"><div class="meta"><div>${esc(w.name)}</div><div class="muted">${w.mode === "auto" ? "automatisch hinzufügen" : "mit Bestätigung"} · zuletzt geprüft: ${w.lastCheck ? new Date(w.lastCheck).toLocaleString() : "noch nie"}</div></div><button class="ib no" data-unwatch="${esc(uri)}" title="Nicht mehr beobachten">✕</button></div>`).join("")}</div>`
+      ? `<div role="group" aria-labelledby="pmx-watched-label"><label id="pmx-watched-label">Beobachtet</label>${wl.map(([uri, w]) => `<div class="trk"><div class="meta"><div>${esc(w.name)}</div><div class="muted">${w.mode === "auto" ? "automatisch hinzufügen" : "mit Bestätigung"} · zuletzt geprüft: ${w.lastCheck ? new Date(w.lastCheck).toLocaleString() : "noch nie"}</div></div><button class="ib no" data-unwatch="${esc(uri)}" aria-label="${quoted(w)} nicht mehr beobachten" title="Nicht mehr beobachten">✕</button></div>`).join("")}</div>`
       : `<div class="muted">Noch keine Playlist wird beobachtet.</div>`;
     html += `<div role="group" aria-labelledby="pmx-pending-label"><label id="pmx-pending-label">Gefundene Songs (${pending.length})</label><div class="list">${pending
-      .map((p, i) => `<div class="trk"><button class="ib" data-pplay="${i}" aria-label="Anhören" title="Anhören">▶</button>${trackMeta(p.track)}<div class="side">für „${esc(p.plName)}“</div>
-        <button class="ib yes" data-paccept="${i}" title="Hinzufügen">✓</button><button class="ib no" data-preject="${i}" title="Ablehnen">✕</button></div>`)
+      .map((p, i) => `<div class="trk"><button class="ib" data-pplay="${i}" aria-label="${quoted(p.track)} anhören" title="Anhören">▶</button>${trackMeta(p.track)}<div class="side">für „${esc(p.plName)}“</div>
+        <button class="ib yes" data-paccept="${i}" aria-label="${quoted(p.track)} zu „${esc(p.plName)}“ hinzufügen" title="Hinzufügen">✓</button><button class="ib no" data-preject="${i}" aria-label="${quoted(p.track)} ablehnen" title="Ablehnen">✕</button></div>`)
       .join("") || `<div class="muted">Nichts Neues.</div>`}</div></div>
       <div class="actions"><button class="btn sec" id="pmx-checknow" ${wl.length ? "" : "disabled"}>Jetzt prüfen</button></div>`;
     root.innerHTML = html;
