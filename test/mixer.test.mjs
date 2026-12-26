@@ -726,3 +726,176 @@ test("Visualisierung verschiebt nur den letzten Klammerzusatz in die Künstlerze
     assert.equal(titleNode.innerHTML.replace(/<[^>]+>/g, ""), main);
   }
 });
+
+function loadStorageAndPlaylistOps({ setItemImpl, itemsAfterAdd = [] } = {}) {
+  const kernel = read("src/00-kern.js");
+  const storeStart = kernel.indexOf("  function store(key, value) {");
+  const storeEnd = kernel.indexOf("\n\n  // ---", storeStart);
+  assert.ok(storeStart >= 0 && storeEnd > storeStart, "store() not found");
+
+  const mem = new Map();
+  const calls = { add: 0, remove: 0, move: 0, setMixState: 0, setTransition: 0 };
+  let playlist = [
+    { uid: "u1", uri: "spotify:track:1", name: "One", artists: [{ name: "A" }], duration: { milliseconds: 1000 } },
+    { uid: "u2", uri: "spotify:track:2", name: "Two", artists: [{ name: "B" }], duration: { milliseconds: 1000 } },
+  ];
+
+  const localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => {
+      if (setItemImpl) setItemImpl(k, v, mem);
+      else mem.set(k, v);
+    },
+  };
+
+  const state = {
+    src: {
+      uri: "spotify:playlist:test",
+      name: "Test Mix",
+      items: [
+        { uid: "u1", uri: "spotify:track:1" },
+        { uid: "u2", uri: "spotify:track:2" },
+      ],
+      removed: new Set(["u2"]),
+      added: [{ uri: "spotify:track:3", isNew: true }],
+    },
+    ordered: [
+      { uri: "spotify:track:3", isNew: true },
+      { uid: "u1", uri: "spotify:track:1" },
+    ],
+    plan: [{ tmpl: null }],
+  };
+
+  const P = {
+    PlaylistAPI: {
+      getContents: async () => ({ items: playlist }),
+      remove: async (_uri, rem) => {
+        calls.remove += rem.length;
+        const rm = new Set(rem.map((r) => r.uid));
+        playlist = playlist.filter((i) => !rm.has(i.uid));
+      },
+      add: async (_uri, uris) => {
+        calls.add += uris.length;
+        uris.forEach((uri, idx) => {
+          const item = itemsAfterAdd[idx] || { uid: `new-${idx + 1}`, uri };
+          playlist.push(item);
+        });
+      },
+      move: async (_uri, items, loc) => {
+        calls.move += items.length;
+        const uid = items[0].uid;
+        const from = playlist.findIndex((i) => i.uid === uid);
+        if (from < 0) return;
+        const [moved] = playlist.splice(from, 1);
+        if (loc.before === "start") playlist.unshift(moved);
+        else if (loc.after?.uid) {
+          const after = playlist.findIndex((i) => i.uid === loc.after.uid);
+          playlist.splice(after + 1, 0, moved);
+        }
+      },
+    },
+  };
+
+  const MIX = {
+    setMixState: async () => { calls.setMixState++; },
+    setTransitionForTrack: async () => { calls.setTransition++; },
+    invalidateTransitionCache: () => {},
+    getCustomTransitionForTrackPair: async () => ({ preset: { id: "p1" } }),
+  };
+
+  const ctx = vm.createContext({
+    console: { log() {}, warn() {}, error() {} },
+    localStorage,
+    state,
+    P,
+    MIX,
+    RECIPE: "recipe",
+    sleep: async () => {},
+    withTimeout: (p) => p,
+    pool: async (arr, _n, fn) => { for (const x of arr) await fn(x); },
+    compose: () => ({ preset: { id: "p1" }, overlap: { durationBars: 4, startAMs: 0 } }),
+    trackFromItem: (i) => i,
+    safe: async (fn) => { try { return await fn(); } catch { return null; } },
+  });
+
+  vm.runInContext(
+    `${kernel.slice(storeStart, storeEnd)}\n${read("src/40-playlists.js")}\nglobalThis.api = { store, applyToExisting };`,
+    ctx,
+  );
+  return { ...ctx.api, mem, calls, state };
+}
+
+test("store() reports true/false on writes while keeping read behaviour", () => {
+  let failWrite = false;
+  const { store } = loadStorageAndPlaylistOps({
+    setItemImpl: (k, v, mem) => {
+      if (failWrite) throw Object.assign(new Error("QuotaExceededError"), { name: "QuotaExceededError" });
+      mem.set(k, v);
+    },
+  });
+
+  assert.equal(store("missing"), null);
+  assert.equal(store("sample", { a: 1 }), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(store("sample"))), { a: 1 });
+
+  failWrite = true;
+  assert.equal(store("sample", { a: 2 }), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(store("sample"))), { a: 1 });
+});
+
+test("applyToExisting aborts before modifying playlist when initial backup fails", async () => {
+  const { applyToExisting, calls } = loadStorageAndPlaylistOps({
+    setItemImpl: () => {
+      throw Object.assign(new Error("QuotaExceededError"), { name: "QuotaExceededError" });
+    },
+  });
+
+  await assert.rejects(
+    () => applyToExisting(),
+    /Sicherung konnte nicht gespeichert werden \(Speicher voll\)\. Playlist wurde nicht geändert\./,
+  );
+  assert.deepEqual(calls, { add: 0, remove: 0, move: 0, setMixState: 0, setTransition: 0 });
+});
+
+test("applyToExisting completes normally when storage succeeds", async () => {
+  const { applyToExisting, calls, mem, state } = loadStorageAndPlaylistOps();
+  const res = await applyToExisting();
+
+  assert.equal(res.backupPartial, false);
+  assert.equal(res.ok, 1);
+  assert.equal(calls.remove, 1);
+  assert.equal(calls.add, 1);
+  assert.ok(calls.move >= 1);
+  assert.equal(calls.setMixState, 1);
+  assert.equal(calls.setTransition, 1);
+  assert.equal(state.src.added[0].isNew, false);
+
+  const backups = JSON.parse(mem.get("playlistMixer:backups"));
+  assert.deepEqual(backups["spotify:playlist:test"].added, ["new-1"]);
+  assert.equal(backups["spotify:playlist:test"].order.length, 2);
+});
+
+test("applyToExisting preserves initial backup and flags partial backup when second backup fails", async () => {
+  let writes = 0;
+  const { applyToExisting, calls, mem } = loadStorageAndPlaylistOps({
+    setItemImpl: (k, v, mem) => {
+      if (k === "playlistMixer:backups") {
+        writes++;
+        if (writes === 2) throw Object.assign(new Error("QuotaExceededError"), { name: "QuotaExceededError" });
+      }
+      mem.set(k, v);
+    },
+  });
+
+  const res = await applyToExisting();
+  assert.equal(res.backupPartial, true);
+  assert.equal(res.ok, 1);
+  assert.equal(calls.remove, 1);
+  assert.equal(calls.add, 1);
+  assert.equal(calls.setMixState, 1);
+  assert.equal(calls.setTransition, 1);
+
+  const backups = JSON.parse(mem.get("playlistMixer:backups"));
+  assert.deepEqual(backups["spotify:playlist:test"].added, []);
+  assert.equal(backups["spotify:playlist:test"].order.length, 2);
+});

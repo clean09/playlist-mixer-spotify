@@ -449,9 +449,13 @@
         const r = inplace
           ? await applyToExisting((m) => { state.busy = m; render(); })
           : await createMixedPlaylist(name, (m) => { state.busy = m; render(); });
-        notify(inplace
-          ? `„${state.src.name}“ neu sortiert – ${r.ok} Übergänge gesetzt${r.kept ? `, ${r.kept} behalten` : ""}${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`
-          : `„${name}“ erstellt – ${r.ok} Übergänge gesetzt${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`);
+        if (r.backupPartial) {
+          notify(`„${state.src.name}“ neu sortiert – ${r.ok} Übergänge gesetzt. Speicher voll: Neu hinzugefügte Songs werden beim Wiederherstellen nicht automatisch entfernt.`, true);
+        } else {
+          notify(inplace
+            ? `„${state.src.name}“ neu sortiert – ${r.ok} Übergänge gesetzt${r.kept ? `, ${r.kept} behalten` : ""}${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`
+            : `„${name}“ erstellt – ${r.ok} Übergänge gesetzt${r.skipped ? `, ${r.skipped} übersprungen` : ""}.`);
+        }
         if (inplace) state.src = null;
         closeModal();
         P.History.push(`/playlist/${idOf(r.pl)}`);

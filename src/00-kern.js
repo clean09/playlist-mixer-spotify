@@ -94,9 +94,10 @@
     try {
       if (value === undefined) return JSON.parse(localStorage.getItem("playlistMixer:" + key) || "null");
       localStorage.setItem("playlistMixer:" + key, JSON.stringify(value));
+      return true;
     } catch (e) {
       console.warn("[PlaylistMixer] storage", e);
-      return null;
+      return value === undefined ? null : false;
     }
   }
 
