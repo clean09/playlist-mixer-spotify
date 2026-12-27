@@ -362,6 +362,32 @@ test("valid vocal and transition metadata stays usable", async () => {
   assert.deepEqual(Array.from(track.ana.points, ({ type, t, w }) => [type, t, w]), [[1, 0.1, 2]]);
 });
 
+test("failed track analysis is retried instead of being cached as empty", async () => {
+  const source = read("src/30-mix.js");
+  const start = source.indexOf("  async function analyzeTracks(");
+  const end = source.indexOf("\n\n  // ---------------------------------------------------------------------------\n  // Bewertung eines Übergangs", start);
+  assert.ok(start >= 0 && end > start, "analyzeTracks implementation not found");
+  const calls = [];
+  const ctx = vm.createContext({
+    MIX: { _metadataExtensionsAPI: { fetch: async (...args) => {
+      calls.push(args);
+      return calls.length === 1 ? null : { "spotify:track:retry": { ok: true } };
+    } } },
+    KIND: { BEATS: 1, VOCALS: 2, ATTR: 3, WAVE: 4, POINTS: 5 },
+    buildAnalysis: (_track, data) => ({ data, ok: Boolean(data) }),
+    safe: async (fn) => { try { return await fn(); } catch { return null; } },
+    sleep: () => new Promise(() => {}),
+  });
+  vm.runInContext(`const anaCache = new Map();\n${source.slice(start, end)}\nglobalThis.run = analyzeTracks;`, ctx);
+  const track = { uri: "spotify:track:retry" };
+  await ctx.run([track]);
+  assert.equal(calls.length, 1);
+  assert.equal(track.ana, undefined, "failed request must not poison the cache");
+  await ctx.run([track]);
+  assert.equal(calls.length, 2, "the next analysis must retry the failed request");
+  assert.deepEqual(track.ana, { data: { ok: true }, ok: true });
+});
+
 test("choosing another preset updates the note, the effect and the volume curve", async () => {
   let change;
   const stub = { addEventListener() {} };
