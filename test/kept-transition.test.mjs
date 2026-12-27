@@ -56,8 +56,8 @@ test("ein eigener Übergang steht in der Ansicht und kommt in die Kopie", async 
   await ctx.f.planAll();
 
   const [first, second] = ctx.state.plan.map((p) => ctx.f.transitionInfo(p));
-  assert.match(first, /eigener Übergang \(Fließend \(Melt\), 8\.0 s\)/);
-  assert.match(second, /Spotify-Standard/);
+  assert.match(first, /your own transition \(Melt, 8\.0 s\)/);
+  assert.match(second, /Spotify default/);
 
   const result = await ctx.f.createMixedPlaylist("Kopie");
   assert.deepEqual({ ok: result.ok, skipped: result.skipped }, { ok: 1, skipped: 0 });
