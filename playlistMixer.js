@@ -824,6 +824,11 @@
           sleep(30000).then(() => null),
         ])
       );
+      // A failed or timed-out request must stay retryable. Caching an empty
+      // analysis here permanently hides a transient Spotify/API failure.
+      // A successful response may still omit a URI, which is a valid
+      // no-analysis result and is intentionally cached below.
+      if (res == null) continue;
       for (const t of chunk) {
         anaCache.set(t.uri, buildAnalysis(t, res?.[t.uri]));
         onProgress?.(++done, tracks.length);
@@ -1397,7 +1402,7 @@
   async function planAt(i, overrides = {}, recent = []) {
     const a = state.ordered[i], b = state.ordered[i + 1];
     if (isKept(a, b) && state.src) {
-      const orig = a.hasCustom
+      const orig = a.hasAttr
         ? await safe(() => MIX.getCustomTransitionForTrackPair(state.src.uri, a.uri, b.uri, { trackAUid: a.uid, trackBUid: b.uid }))
         : null;
       return { kept: true, orig };
@@ -1635,12 +1640,12 @@
       state.suggFor = uri;
       state.suggSeen = new Set();
       state.suggSeenKeys = new Set();
+      state.songSugg = null;
     }
     state.src = {
       uri, name: meta?.name || "Playlist", items, keepPos: new Set(), keepLink, removed: new Set(), added: [],
       skipped: raw.length - items.length,
     };
-    state.songSugg = null;
   }
 
   function workingTracks() {
@@ -1960,15 +1965,18 @@
       if (!e.image && image) e.image = image;
       freq.set(uri, e);
     };
+    let complete = true;
     const lib = await safe(() => P.LibraryAPI.getContents({ filters: ["1"], limit: 300 }));
+    if (lib === null) complete = false;
     (lib?.items || []).forEach((a) => bump(a.uri, a.name, a.images?.[0]?.url, 3));
     for (const pl of (await ownPlaylists()).slice(0, 50)) {
-      const items = (await safe(() => playlistItems(pl.uri))) || [];
+      const items = await safe(() => playlistItems(pl.uri));
+      if (items === null) { complete = false; continue; }
       items.slice(0, 150).forEach((i) => (i.artists || []).forEach((a) => bump(a.uri, a.name, "", 1)));
     }
     const all = [...freq.values()].sort((a, b) => b.n - a.n);
     const res = { at: Date.now(), known: all.map((a) => a.uri), taste: all.slice(0, 25) };
-    store("known", res);
+    if (complete) store("known", res);
     return { known: new Set(res.known), taste: res.taste };
   }
 

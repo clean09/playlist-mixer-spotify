@@ -326,6 +326,11 @@
           sleep(30000).then(() => null),
         ])
       );
+      // A failed or timed-out request must stay retryable. Caching an empty
+      // analysis here permanently hides a transient Spotify/API failure.
+      // A successful response may still omit a URI, which is a valid
+      // no-analysis result and is intentionally cached below.
+      if (res == null) continue;
       for (const t of chunk) {
         anaCache.set(t.uri, buildAnalysis(t, res?.[t.uri]));
         onProgress?.(++done, tracks.length);
@@ -899,7 +904,7 @@
   async function planAt(i, overrides = {}, recent = []) {
     const a = state.ordered[i], b = state.ordered[i + 1];
     if (isKept(a, b) && state.src) {
-      const orig = a.hasCustom
+      const orig = a.hasAttr
         ? await safe(() => MIX.getCustomTransitionForTrackPair(state.src.uri, a.uri, b.uri, { trackAUid: a.uid, trackBUid: b.uid }))
         : null;
       return { kept: true, orig };

@@ -362,6 +362,32 @@ test("valid vocal and transition metadata stays usable", async () => {
   assert.deepEqual(Array.from(track.ana.points, ({ type, t, w }) => [type, t, w]), [[1, 0.1, 2]]);
 });
 
+test("failed track analysis is retried instead of being cached as empty", async () => {
+  const source = read("src/30-mix.js");
+  const start = source.indexOf("  async function analyzeTracks(");
+  const end = source.indexOf("\n\n  // ---------------------------------------------------------------------------\n  // Bewertung eines Übergangs", start);
+  assert.ok(start >= 0 && end > start, "analyzeTracks implementation not found");
+  const calls = [];
+  const ctx = vm.createContext({
+    MIX: { _metadataExtensionsAPI: { fetch: async (...args) => {
+      calls.push(args);
+      return calls.length === 1 ? null : { "spotify:track:retry": { ok: true } };
+    } } },
+    KIND: { BEATS: 1, VOCALS: 2, ATTR: 3, WAVE: 4, POINTS: 5 },
+    buildAnalysis: (_track, data) => ({ data, ok: Boolean(data) }),
+    safe: async (fn) => { try { return await fn(); } catch { return null; } },
+    sleep: () => new Promise(() => {}),
+  });
+  vm.runInContext(`const anaCache = new Map();\n${source.slice(start, end)}\nglobalThis.run = analyzeTracks;`, ctx);
+  const track = { uri: "spotify:track:retry" };
+  await ctx.run([track]);
+  assert.equal(calls.length, 1);
+  assert.equal(track.ana, undefined, "failed request must not poison the cache");
+  await ctx.run([track]);
+  assert.equal(calls.length, 2, "the next analysis must retry the failed request");
+  assert.deepEqual(track.ana, { data: { ok: true }, ok: true });
+});
+
 test("choosing another preset updates the note, the effect and the volume curve", async () => {
   let change;
   const stub = { addEventListener() {} };
@@ -1038,4 +1064,87 @@ test("learn() keeps the saved profile when a run finds no transitions", async ()
   assert.equal(writes, 0);
   assert.equal(storedProfile.samples.length, 1);
   assert.equal(res, saved);
+});
+
+test("loadSource() keeps song suggestions for the same playlist and clears them on switch", async () => {
+  const src = read("src/40-playlists.js");
+  const start = src.indexOf("  async function loadSource(");
+  const end = src.indexOf("\n  }", start) + 4;
+  assert.ok(start >= 0 && end > start, "loadSource() not found");
+
+  const sugg = [{ track: { uri: "spotify:track:s1" } }, { track: { uri: "spotify:track:s2" } }];
+  const state = { suggFor: "spotify:playlist:a", suggSeen: new Set(["x"]), suggSeenKeys: new Set(["k"]), songSugg: sugg, src: null };
+  const ctx = {
+    state,
+    playlistItems: async () => [],
+    safe: async (fn) => { try { return await fn(); } catch { return null; } },
+    P: { PlaylistAPI: { getMetadata: async () => ({ name: "PL" }) } },
+    store: () => ({}),
+    itemsToTracks: () => [],
+    pool: async () => {},
+    withTimeout: (p) => p,
+    MIX: {},
+    sig: () => "",
+    readTransitions: async () => {},
+  };
+  const loadSource = vm.runInNewContext(`(${src.slice(start, end)})`, ctx);
+
+  await loadSource("spotify:playlist:a");
+  assert.equal(state.songSugg, sugg);
+  assert.equal(state.suggSeen.size, 1);
+
+  await loadSource("spotify:playlist:b");
+  assert.equal(state.songSugg, null);
+  assert.equal(state.suggFor, "spotify:playlist:b");
+  assert.equal(state.suggSeen.size, 0);
+});
+
+test("knownArtists() does not cache when a request fails, and caches when all succeed", async () => {
+  const src = read("src/40-playlists.js");
+  const start = src.indexOf("  async function knownArtists()");
+  const end = src.indexOf("\n  }", start) + 4;
+  assert.ok(start >= 0 && end > start, "knownArtists() not found");
+
+  const saved = new Map();
+  let libFail = true;
+  let plFail = false;
+  const ctx = {
+    store: (k, v) => {
+      if (v === undefined) return saved.get(k) || null;
+      saved.set(k, v);
+      return true;
+    },
+    safe: async (fn) => { try { return await fn(); } catch { return null; } },
+    P: {
+      LibraryAPI: {
+        getContents: async () => {
+          if (libFail) throw new Error("lib boom");
+          return { items: [{ uri: "spotify:artist:1", name: "Artist 1" }] };
+        },
+      },
+    },
+    ownPlaylists: async () => [{ uri: "spotify:playlist:p1" }],
+    playlistItems: async () => {
+      if (plFail) throw new Error("pl boom");
+      return [{ artists: [{ uri: "spotify:artist:2", name: "Artist 2" }] }];
+    },
+  };
+  const knownArtists = vm.runInNewContext(`(${src.slice(start, end)})`, ctx);
+
+  const r1 = await knownArtists();
+  assert.equal(r1.known.has("spotify:artist:2"), true);
+  assert.equal(saved.has("known"), false);
+
+  libFail = false;
+  plFail = true;
+  const r2 = await knownArtists();
+  assert.equal(r2.known.has("spotify:artist:1"), true);
+  assert.equal(saved.has("known"), false);
+
+  plFail = false;
+  const r3 = await knownArtists();
+  assert.equal(r3.known.has("spotify:artist:1"), true);
+  assert.equal(r3.known.has("spotify:artist:2"), true);
+  assert.equal(saved.has("known"), true);
+  assert.equal(saved.get("known").known.length, 2);
 });
