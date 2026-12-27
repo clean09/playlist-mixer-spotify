@@ -1168,3 +1168,35 @@ test("genre detection matches Hip-Hop and ignores travel, therapy and salt", () 
   assert.equal(genre("Therapy"), undefined);
   assert.equal(genre("Salt"), undefined);
 });
+
+test("learned transition preferences need enough samples and favour the heavier votes", () => {
+  const src = read("src/30-mix.js");
+  const start = src.indexOf("  function pairVec(");
+  const end = src.indexOf("\n  // wählt die Vorlage", start);
+  assert.ok(start >= 0 && end > start, "learning helpers not found");
+  const sandbox = { store: () => null, keyCost: () => 0, bpmDiff: () => ({ pct: 0 }) };
+  vm.runInNewContext(
+    `${src.slice(start, end)}; globalThis.learned = { weightedMedian, predict, setSamples: (s) => { profile.samples = s; } };`,
+    sandbox,
+  );
+  const { weightedMedian, predict, setSamples } = sandbox.learned;
+  const x = { kc: 0, bpm: 0, de: 0, ea: 0.5, eb: 0.5, beat: 0 };
+  const sample = (id, w, bars, dx = 0) => ({ x: { ...x, kc: dx }, preset: { id }, bars, w });
+
+  assert.equal(weightedMedian([]), 0);
+  assert.equal(weightedMedian([[8, 1], [16, 3]]), 16);
+
+  setSamples([sample(1, 1, 8), sample(2, 1, 8)]);
+  assert.equal(predict(x), null, "fewer than six samples should not predict");
+
+  // Six close samples for preset 2 outweigh six far ones for preset 1,
+  // and only the nine nearest samples count.
+  setSamples([
+    ...Array.from({ length: 6 }, () => sample(2, 2, 16)),
+    ...Array.from({ length: 6 }, () => sample(1, 1, 4, 10)),
+  ]);
+  const pred = predict(x);
+  assert.ok(pred.votes.get(2) > (pred.votes.get(1) || 0));
+  assert.ok([4, 8, 16, 32].includes(pred.bars));
+  assert.equal(pred.bars, 16);
+});
