@@ -1168,3 +1168,58 @@ test("genre detection matches Hip-Hop and ignores travel, therapy and salt", () 
   assert.equal(genre("Therapy"), undefined);
   assert.equal(genre("Salt"), undefined);
 });
+
+test("learned transition preferences need enough samples and favour the heavier votes", () => {
+  const src = read("src/30-mix.js");
+  const start = src.indexOf("  function pairVec(");
+  const end = src.indexOf("\n  // wählt die Vorlage", start);
+  assert.ok(start >= 0 && end > start, "learning helpers not found");
+  const sandbox = { store: () => null, keyCost: () => 0, bpmDiff: () => ({ pct: 0 }) };
+  vm.runInNewContext(
+    `${src.slice(start, end)}; globalThis.learned = { weightedMedian, predict, setSamples: (s) => { profile.samples = s; } };`,
+    sandbox,
+  );
+  const { weightedMedian, predict, setSamples } = sandbox.learned;
+  const x = { kc: 0, bpm: 0, de: 0, ea: 0.5, eb: 0.5, beat: 0 };
+  const sample = (id, w, bars, dx = 0) => ({ x: { ...x, kc: dx }, preset: { id }, bars, w });
+
+  assert.equal(weightedMedian([]), 0);
+  assert.equal(weightedMedian([[8, 1], [16, 3]]), 16);
+
+  setSamples([sample(1, 1, 8), sample(2, 1, 8)]);
+  assert.equal(predict(x), null, "fewer than six samples should not predict");
+
+  // Six close samples for preset 2 outweigh six far ones for preset 1,
+  // and only the nine nearest samples count.
+  setSamples([
+    ...Array.from({ length: 6 }, () => sample(2, 2, 16)),
+    ...Array.from({ length: 6 }, () => sample(1, 1, 4, 10)),
+  ]);
+  const pred = predict(x);
+  assert.ok(pred.votes.get(2) > (pred.votes.get(1) || 0));
+  assert.ok([4, 8, 16, 32].includes(pred.bars));
+  assert.equal(pred.bars, 16);
+
+  // Same distance for all samples, so only the weight decides.
+  setSamples([
+    ...Array.from({ length: 3 }, () => sample(1, 1, 16)),
+    ...Array.from({ length: 3 }, () => sample(2, 3, 16)),
+  ]);
+  const weighted = predict(x);
+  assert.ok(weighted.votes.get(2) > weighted.votes.get(1));
+  assert.equal(weighted.bars, 16);
+
+  // Nine close samples fill the neighbour list, so a far sample
+  // gets no vote however heavy it is.
+  setSamples([
+    ...Array.from({ length: 9 }, () => sample(2, 1, 16)),
+    sample(1, 1000, 4, 10),
+  ]);
+  const nearest = predict(x);
+  assert.equal(nearest.votes.has(1), false);
+  assert.ok(nearest.votes.get(2) > 0);
+
+  // Bars snap to the nearest of 4, 8, 16, 32.
+  setSamples(Array.from({ length: 6 }, () => sample(2, 1, 13)));
+  assert.equal(predict(x).bars, 16);
+});
