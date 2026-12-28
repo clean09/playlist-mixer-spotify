@@ -1199,4 +1199,27 @@ test("learned transition preferences need enough samples and favour the heavier 
   assert.ok(pred.votes.get(2) > (pred.votes.get(1) || 0));
   assert.ok([4, 8, 16, 32].includes(pred.bars));
   assert.equal(pred.bars, 16);
+
+  // Same distance for all samples, so only the weight decides.
+  setSamples([
+    ...Array.from({ length: 3 }, () => sample(1, 1, 16)),
+    ...Array.from({ length: 3 }, () => sample(2, 3, 16)),
+  ]);
+  const weighted = predict(x);
+  assert.ok(weighted.votes.get(2) > weighted.votes.get(1));
+  assert.equal(weighted.bars, 16);
+
+  // Nine close samples fill the neighbour list, so a far sample
+  // gets no vote however heavy it is.
+  setSamples([
+    ...Array.from({ length: 9 }, () => sample(2, 1, 16)),
+    sample(1, 1000, 4, 10),
+  ]);
+  const nearest = predict(x);
+  assert.equal(nearest.votes.has(1), false);
+  assert.ok(nearest.votes.get(2) > 0);
+
+  // Bars snap to the nearest of 4, 8, 16, 32.
+  setSamples(Array.from({ length: 6 }, () => sample(2, 1, 13)));
+  assert.equal(predict(x).bars, 16);
 });
