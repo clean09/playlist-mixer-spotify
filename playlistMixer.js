@@ -2256,7 +2256,7 @@
 
   // Genre aus den Playlists ablesen, in denen die Künstler entdeckt werden, und dasselbe Genre in anderen Sprachen suchen
   const LANG_OF = { DE: "de", AT: "de", CH: "de", FR: "fr", BE: "fr", GB: "en", US: "en", CA: "en", AU: "en", IE: "en", IT: "it", ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", TR: "tr", NL: "nl", PL: "pl", BR: "pt", PT: "pt", SE: "sv", NO: "no", DK: "da", RU: "ru", GR: "el", RO: "ro", MA: "ar", DZ: "ar", EG: "ar", JP: "ja", KR: "ko" };
-  const LANG_NAME = { de: "Deutsch", fr: "Französisch", en: "Englisch", it: "Italienisch", es: "Spanisch", tr: "Türkisch", nl: "Niederländisch", pl: "Polnisch", pt: "Portugiesisch", ko: "Koreanisch", ja: "Japanisch" };
+  const LANG_NAME = { de: "Deutsch", fr: "Französisch", en: "Englisch", it: "Italienisch", es: "Spanisch", tr: "Türkisch", nl: "Niederländisch", pl: "Polnisch", pt: "Portugiesisch", ko: "Koreanisch", ja: "Japanisch", sv: "Schwedisch", no: "Norwegisch", da: "Dänisch", ru: "Russisch", el: "Griechisch", ro: "Rumänisch", ar: "Arabisch" };
   const GENRES = [
     [/(?<!the)rap|hip[ -]?hop|trap|drill|modus mio|straße|street/i, "rap"],
     [/r&b|rnb|soul/i, "rnb"],
