@@ -25,7 +25,7 @@ function animation(title) {
 }
 
 test("title animation ignores embedded keyword substrings", () => {
-  for (const title of ["Train", "Brain Damage", "Start Again", "Shotgun", "Daylighted", "Stardusty", "trains", "überrain"]) {
+  for (const title of ["Train", "Brain Damage", "Start Again", "Shotgun", "Daylighted", "Stardusty", "trains", "überrain", "flammenmeer", "rainbow"]) {
     assert.ok(["rise", "blur", "wave", "split"].includes(animation(title)), title);
   }
 });
@@ -33,7 +33,10 @@ test("title animation ignores embedded keyword substrings", () => {
 test("title animation keeps whole keywords and common inflections", () => {
   const cases = {
     Rain: "drop", Rainy: "drop", Falling: "drop", "Tränen": "drop",
-    Fire: "flicker", Flames: "flicker", "Heiß": "flicker", Love: "pulse",
+    Fire: "flicker", Flames: "flicker", Flamme: "flicker", Flammen: "flicker", "Heiß": "flicker", Love: "pulse",
+    "Fallin'": "drop", "Cryin’": "drop", "Rainin'": "drop", "Burnin'": "flicker",
+    "Lovin'": "pulse", "Kissin'": "pulse", "Crushin'": "pulse",
+    "Dreamin'": "float", "Flyin'": "float", "Orbitin'": "float",
     "Hearts": "pulse", "Midnight City": "decode", "2026": "decode", "2000s": "decode",
     Stars: "float", "Wolken": "float", "rain-fire": "drop",
     "LOVE!": "pulse", "vélo-rain": "drop",

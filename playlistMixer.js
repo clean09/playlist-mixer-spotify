@@ -5054,11 +5054,11 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
   function vizTitleKeyword(title) {
     const words = title.toLowerCase().normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) || [];
     const KEY = [
-      ["drop", /^(?:regen|regnet|rain(?:s|y|ing|ed)?|tr[äa]nen?|tear(?:s|ing|ful)?|wein(?:en|t|end)?|cr(?:y|ies|ied|ying)|fall(?:s|ing|en)?|wasser|water(?:s|y)?|oceans?|meer(?:e)?|st(?:u|ü)rm(?:e)?|storms?)$/u],
-      ["flicker", /^(?:feuer|fires?|flames?|burn(?:s|ing|ed)?|brenn(?:en|t|end)?|hei(?:ß|ss)(?:e|er|es|en)?|hot|hottest|licht(?:er)?|lights?|blitz(?:e)?|glut|neon)$/u],
-      ["pulse", /^(?:liebe|lieb(?:en|t)|love(?:s|d)?|loving|herz(?:en)?|hearts?|kuss|küsse|kiss(?:es|ed|ing)?|bab(?:y|ies)|babes?|crush(?:es|ed|ing)?)$/u],
+      ["drop", /^(?:regen|regnet|rain(?:s|y|ing?|ed)?|tr[äa]nen?|tear(?:s|ing|ful)?|wein(?:en|t|end)?|cr(?:y|ies|ied|ying?)|fall(?:s|ing?|en)?|wasser|water(?:s|y)?|oceans?|meer(?:e)?|st(?:u|ü)rm(?:e)?|storms?)$/u],
+      ["flicker", /^(?:feuer|fires?|flames?|flammen?|burn(?:s|ing?|ed)?|brenn(?:en|t|end)?|hei(?:ß|ss)(?:e|er|es|en)?|hot|hottest|licht(?:er)?|lights?|blitz(?:e)?|glut|neon)$/u],
+      ["pulse", /^(?:liebe|lieb(?:en|t)|love(?:s|d)?|loving?|herz(?:en)?|hearts?|kuss|küsse|kiss(?:es|ed|ing?)?|bab(?:y|ies)|babes?|crush(?:es|ed|ing?)?)$/u],
       ["decode", /^(?:nacht|nächte|nights?|midnight|codes?|digital|matrix|cyber|future|zukunft|robots?|system(?:s|e)?)$/u],
-      ["float", /^(?:himmel|sk(?:y|ies)|stern(?:e|en)?|stars?|mond(?:e)?|moons?|fl(?:y|ies|ying)|flieg(?:en|t|end)?|wolken?|cloud(?:s|y)?|dream(?:s|ing|ed)?|traum|träume|space|orbit(?:s|ing)?)$/u],
+      ["float", /^(?:himmel|sk(?:y|ies)|stern(?:e|en)?|stars?|mond(?:e)?|moons?|fl(?:y|ies|ying?)|flieg(?:en|t|end)?|wolken?|cloud(?:s|y)?|dream(?:s|ing?|ed)?|traum|träume|space|orbit(?:s|ing?)?)$/u],
     ];
     return KEY.find(([kind, re]) => words.some((word) => re.test(word)) || (kind === "decode" && /\d/.test(title)))?.[0];
   }
