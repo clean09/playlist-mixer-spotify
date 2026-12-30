@@ -5050,6 +5050,19 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
     vizApplyTrack();
   }
 
+  // Stichwörter nur als ganze Wörter erkennen, mit häufigen Wortformen.
+  function vizTitleKeyword(title) {
+    const words = title.toLowerCase().normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+    const KEY = [
+      ["drop", /^(?:regen|regnet|rain(?:s|y|ing?|ed)?|tr[äa]nen?|tear(?:s|ing|ful)?|wein(?:en|t|end)?|cr(?:y|ies|ied|ying?)|fall(?:s|ing?|en)?|wasser|water(?:s|y)?|oceans?|meer(?:e)?|st(?:u|ü)rm(?:e)?|storms?)$/u],
+      ["flicker", /^(?:feuer|fires?|flames?|flammen?|burn(?:s|ing?|ed)?|brenn(?:en|t|end)?|hei(?:ß|ss)(?:e|er|es|en)?|hot|hottest|licht(?:er)?|lights?|blitz(?:e)?|glut|neon)$/u],
+      ["pulse", /^(?:liebe|lieb(?:en|t)|love(?:s|d)?|loving?|herz(?:en)?|hearts?|kuss|küsse|kiss(?:es|ed|ing?)?|bab(?:y|ies)|babes?|crush(?:es|ed|ing?)?)$/u],
+      ["decode", /^(?:nacht|nächte|nights?|midnight|codes?|digital|matrix|cyber|future|zukunft|robots?|system(?:s|e)?)$/u],
+      ["float", /^(?:himmel|sk(?:y|ies)|stern(?:e|en)?|stars?|mond(?:e)?|moons?|fl(?:y|ies|ying?)|flieg(?:en|t|end)?|wolken?|cloud(?:s|y)?|dream(?:s|ing?|ed)?|traum|träume|space|orbit(?:s|ing?)?)$/u],
+    ];
+    return KEY.find(([kind, re]) => words.some((word) => re.test(word)) || (kind === "decode" && /\d/.test(title)))?.[0];
+  }
+
   // großer Titel mit gestaffelt einfliegenden Buchstaben
   function vizRenderTitle() {
     const d = viz.data;
@@ -5069,10 +5082,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
     const tl = (d.title || "").toLowerCase();
     const hsh = [...tl].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7);
     viz.shape = [0.75 + (hsh % 61) / 100, ((hsh >>> 6) % 100) / 100, ((hsh >>> 13) % 2 ? 1 : -1) * (0.6 + ((hsh >>> 14) % 80) / 100), 0];
-    const KEY = [["drop", /regen|rain|tr[äa]n|tear|wein|cry|fall|wasser|water|ocean|meer|sturm|storm/], ["flicker", /feuer|fire|flam|burn|brenn|hei[ßs]|hot|licht|light|blitz|glut|neon/],
-      ["pulse", /liebe|love|herz|heart|kuss|kiss|baby|babe|crush/], ["decode", /nacht|night|code|digital|matrix|cyber|\d|future|zukunft|robot|system/],
-      ["float", /himmel|sky|stern|star|mond|moon|fly|flieg|wolke|cloud|dream|traum|space|orbit/]];
-    const anim = KEY.find(([, re]) => re.test(tl))?.[0] || ["rise", "blur", "wave", "split"][hsh % 4];
+    const anim = vizTitleKeyword(d.title || "") || ["rise", "blur", "wave", "split"][hsh % 4];
     t.dataset.anim = anim;
     clearInterval(viz.decodeT);
     const letters = [...main.replace(/\s+/g, "")].length;
