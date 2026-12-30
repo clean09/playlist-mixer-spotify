@@ -1223,3 +1223,28 @@ test("learned transition preferences need enough samples and favour the heavier 
   setSamples(Array.from({ length: 6 }, () => sample(2, 1, 13)));
   assert.equal(predict(x).bars, 16);
 });
+
+test("visualizer multi-word themes require complete word boundaries", () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(read("src/80-viz-kern.js") + "\nglobalThis.t = { count: vizThemeCount, detect: vizDetectTheme, themes: VIZ_THEMES };", ctx);
+  const { count, detect, themes } = ctx.t;
+  const theme = (text) => detect([{ text, w: 3, cap: 3 }]);
+  assert.equal(theme("Friendship Hope"), null);
+  assert.equal(theme("Saturn Upside"), null);
+  assert.equal(theme("Hip Hop Classics"), "stadt");
+  assert.equal(theme("Turn Up!"), "party");
+  assert.equal(theme("lo-fi beats"), "chill");
+
+  for (const text of ["ähip hop", "hip hopö", "hip hopß", "12hip hop", "hip hop2"]) {
+    assert.equal(count(text, ["hip hop"]), 0, text);
+  }
+  assert.equal(count("xlo-fi", ["lo-fi"]), 0);
+  assert.equal(count("lo-fix", ["lo-fi"]), 0);
+  assert.equal(count("(HIP HOP),hip hop!", ["hip hop"]), 2);
+  assert.equal(count("lo-fi-lo-fi", ["lo-fi"]), 2);
+  assert.equal(count("hip-hop", ["hip hop"]), 0);
+  assert.equal(count("flowers", themes.fruehling.words), 1);
+  assert.equal(count("schneeflocken", themes.winter.words), 1);
+  assert.equal(count("trapdoors", themes.stadt.words), 0);
+  assert.equal(count("Deutsch-Rap", themes.stadt.words), 1);
+});
