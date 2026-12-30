@@ -37,7 +37,13 @@
     let n = 0;
     const single = [];
     for (const w of words) {
-      if (w.includes(" ") || w.includes("-")) { let i = -1; while ((i = low.indexOf(w, i + 1)) >= 0) n++; }
+      if (w.includes(" ") || w.includes("-")) {
+        const isWord = c => /[a-zäöüß0-9]/.test(c ?? "");
+        let i = -1;
+        while ((i = low.indexOf(w, i + 1)) >= 0) {
+          if (!isWord(low[i - 1]) && !isWord(low[i + w.length])) n++;
+        }
+      }
       else single.push(w);
     }
     for (const t of toks) if (single.some((w) => t === w || (w.length >= 5 && t.startsWith(w)))) n++;
