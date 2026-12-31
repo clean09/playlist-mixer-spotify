@@ -20,8 +20,10 @@
     render();
   }
   const $ = (s) => root.querySelector(s);
+  // Songtitel für die Namen von Knöpfen und Menüs (Symbole allein sagen Screenreadern nichts)
+  const quoted = (t) => `„${esc(t.name)}“`;
   const trackMeta = (t) =>
-    `<img class="cov" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div>`;
+    `<img class="cov" alt="" src="${esc(t.image)}"><div class="meta"><div>${esc(t.name)}</div><div class="muted">${esc(t.artists.map((a) => a.name).join(", "))}</div></div>`;
 
   function learnSummary() {
     const s = profile.samples;
@@ -119,7 +121,7 @@
 
     const renderChips = () => {
       $("#pmx-chips").innerHTML = state.seeds
-        .map((s, i) => `<span class="chip">${s.image ? `<img src="${esc(s.image)}">` : s.type === "artist" ? "🎤" : "🎵"}<span>${esc(s.name)}</span>${s.type === "artist" ? `<select class="want" data-want="${i}" title="Wie viele Songs von diesem Künstler">${[null, 3, 5, 8, 12, 20, ...(s.want && ![3, 5, 8, 12, 20].includes(s.want) ? [s.want] : [])].map((v) => `<option value="${v || ""}" ${(s.want || null) === v ? "selected" : ""}>${v ? v + " Songs" : "normal"}</option>`).join("")}</select>` : ""}<button data-rm="${i}" title="Entfernen">✕</button></span>`)
+        .map((s, i) => `<span class="chip">${s.image ? `<img alt="" src="${esc(s.image)}">` : s.type === "artist" ? "🎤" : "🎵"}<span>${esc(s.name)}</span>${s.type === "artist" ? `<select class="want" data-want="${i}" title="Wie viele Songs von diesem Künstler">${[null, 3, 5, 8, 12, 20, ...(s.want && ![3, 5, 8, 12, 20].includes(s.want) ? [s.want] : [])].map((v) => `<option value="${v || ""}" ${(s.want || null) === v ? "selected" : ""}>${v ? v + " Songs" : "normal"}</option>`).join("")}</select>` : ""}<button data-rm="${i}" title="Entfernen">✕</button></span>`)
         .join("");
       root.querySelectorAll("[data-want]").forEach((sel) => sel.addEventListener("change", () => setTimeout(() => { state.seeds[+sel.dataset.want].want = sel.value ? +sel.value : null; renderChips(); }, 0)));
       root.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => setTimeout(() => { state.seeds.splice(+b.dataset.rm, 1); renderChips(); }, 0)));
@@ -133,7 +135,7 @@
       const list = state.artistSugg;
       box.innerHTML = !list ? `<span class="muted">Passend zu Thema und Vorlagen – auch Künstler, die du noch nicht kennst.</span>`
         : !list.length ? `<span class="muted">Keine Vorschläge gefunden – gib ein Thema oder Künstler ein.</span>`
-        : list.map((c, i) => `<button class="chip achip" data-as="${i}" title="${esc([...c.why].join(" · "))}">${c.image ? `<img src="${esc(c.image)}">` : "🎤"}<span>${esc(c.name)}</span><span class="tag">${c.isKnown ? "kennst du" : "neu"}</span></button>`).join("");
+        : list.map((c, i) => `<button class="chip achip" data-as="${i}" title="${esc([...c.why].join(" · "))}">${c.image ? `<img alt="" src="${esc(c.image)}">` : "🎤"}<span>${esc(c.name)}</span><span class="tag">${c.isKnown ? "kennst du" : "neu"}</span></button>`).join("");
       box.querySelectorAll("[data-as]").forEach((b) => b.addEventListener("click", () => setTimeout(() => {
         const [c] = state.artistSugg.splice(+b.dataset.as, 1);
         if (!state.seeds.some((x) => x.uri === c.uri)) state.seeds.push({ type: "artist", uri: c.uri, id: idOf(c.uri), name: c.name, sub: "Künstler", image: c.image });
@@ -255,11 +257,11 @@
       <div class="note">▶ reinhören · ✓ behalten · ✕ rauswerfen. Mit „Abgelehnte ersetzen“ kommen neue Vorschläge.</div>
       <div class="list">${state.candidates
         .map((c, i) => `<div class="trk ${c.accepted ? "" : "off"}">
-            <button class="ib" data-play="${i}" title="Anhören">▶</button>
+            <button class="ib" data-play="${i}" aria-label="${quoted(c.track)} anhören" title="Anhören">▶</button>
             ${trackMeta(c.track)}
             <div class="side" style="max-width:34%">${[...c.reasons].slice(0, 2).map((r) => `<span class="tag">${esc(r)}</span>`).join("")}</div>
-            <button class="ib ${c.accepted ? "yes" : ""}" data-yes="${i}" title="Behalten">✓</button>
-            <button class="ib ${c.accepted ? "" : "no"}" data-no="${i}" title="Ablehnen">✕</button>
+            <button class="ib ${c.accepted ? "yes" : ""}" data-yes="${i}" aria-label="${quoted(c.track)} behalten" aria-pressed="${!!c.accepted}" title="Behalten">✓</button>
+            <button class="ib ${c.accepted ? "" : "no"}" data-no="${i}" aria-label="${quoted(c.track)} ablehnen" aria-pressed="${!c.accepted}" title="Ablehnen">✕</button>
           </div>`)
         .join("")}</div>
       <div class="actions">
@@ -335,16 +337,17 @@
     if (!ids.includes(p.presetId)) ids.push(p.presetId);
     const lenOpts = p.beat ? [4, 8, 16, 32] : [2, 3, 4, 6, 8];
     const curLen = c ? c.bars : null;
+    const pair = `${quoted(a)} → ${quoted(b)}`;
     const ancSel = (side, S, cur, auto) => {
       const L = anchorOptions(S, side, p.beat);
       if (cur && !L.some((x) => x.t === cur.t && x.end === cur.end)) L.push({ label: fmtTime(cur.t), ...cur });
-      return L.length ? `<select data-anc="${side}" title="${side === "out" ? "Festpunkt im alten Lied: Hier steigt der Übergang aus" : "Festpunkt im neuen Lied: Hier steigt der Übergang ein"}"><option value="">${auto}</option>${L.map((x) => `<option value="${x.t}|${x.end}" ${cur && x.t === cur.t && x.end === cur.end ? "selected" : ""}>${esc((side === "out" ? "Aus: " : "Ein: ") + x.label)}</option>`).join("")}</select>` : "";
+      return L.length ? `<select data-anc="${side}" aria-label="${side === "out" ? "Ausstieg" : "Einstieg"}: ${pair}" title="${side === "out" ? "Festpunkt im alten Lied: Hier steigt der Übergang aus" : "Festpunkt im neuen Lied: Hier steigt der Übergang ein"}"><option value="">${auto}</option>${L.map((x) => `<option value="${x.t}|${x.end}" ${cur && x.t === cur.t && x.end === cur.end ? "selected" : ""}>${esc((side === "out" ? "Aus: " : "Ein: ") + x.label)}</option>`).join("")}</select>` : "";
     };
     return `<div class="ctl">
-        <select data-preset="${esc(String(ids.indexOf(p.presetId)))}" data-i>${ids.map((id) => `<option value="${id}" ${id === p.presetId ? "selected" : ""}>${esc(presetName(id))}</option>`).join("")}</select>
-        <select data-len>${lenOpts.map((v) => `<option value="${v}" ${v === curLen ? "selected" : ""}>${v} ${p.beat ? "Takte" : "Sek."}</option>`).join("")}</select>
-        <select data-fx>${Object.entries(FX).map(([v, l]) => `<option value="${v}" ${+v === p.fxId ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
-        ${p.beat ? `<select data-loop>${Object.entries(LOOPS).map(([v, l]) => `<option value="${v}" ${+v === p.loopStyle ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}
+        <select data-preset="${esc(String(ids.indexOf(p.presetId)))}" data-i aria-label="Art des Übergangs: ${pair}">${ids.map((id) => `<option value="${id}" ${id === p.presetId ? "selected" : ""}>${esc(presetName(id))}</option>`).join("")}</select>
+        <select data-len aria-label="Länge des Übergangs: ${pair}">${lenOpts.map((v) => `<option value="${v}" ${v === curLen ? "selected" : ""}>${v} ${p.beat ? "Takte" : "Sek."}</option>`).join("")}</select>
+        <select data-fx aria-label="Effekt: ${pair}">${Object.entries(FX).map(([v, l]) => `<option value="${v}" ${+v === p.fxId ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+        ${p.beat ? `<select data-loop aria-label="Loop: ${pair}">${Object.entries(LOOPS).map(([v, l]) => `<option value="${v}" ${+v === p.loopStyle ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>` : ""}
         ${c ? ancSel("out", fa, p.ancA, "Ausstieg: frei") + ancSel("in", fb, p.ancB, "Einstieg: frei") : ""}
         ${p.learned ? `<span class="tag">gelernt</span>` : ""}${p.ancAuto ? `<span class="tag">Festpunkt automatisch</span>` : p.userPreset || p.userFx || p.ancA || p.ancB ? `<span class="tag">von dir</span>` : ""}
         <span class="muted">Qualität ${p.quality}/100</span>
@@ -369,8 +372,8 @@
         ${state.src?.keepPos?.has(t.uid) ? `<span title="Platz behalten">📌</span>` : ""}
         <div class="side">${A?.bpm ? Math.round(A.bpm) + " BPM" : "– BPM"} · ${A?.cam ? A.cam.label : "–"}<br>
           Energie <span class="bar"><i style="width:${Math.round((t.feat?.energy ?? 0.5) * 100)}%"></i></span></div>
-        <button class="ib" data-up="${i}" ${i === 0 ? "disabled" : ""} title="Nach oben">↑</button>
-        <button class="ib" data-down="${i}" ${i === state.ordered.length - 1 ? "disabled" : ""} title="Nach unten">↓</button>
+        <button class="ib" data-up="${i}" ${i === 0 ? "disabled" : ""} aria-label="${quoted(t)} nach oben" title="Nach oben">↑</button>
+        <button class="ib" data-down="${i}" ${i === state.ordered.length - 1 ? "disabled" : ""} aria-label="${quoted(t)} nach unten" title="Nach unten">↓</button>
       </div>`;
       const p = state.plan[i];
       if (p) html += `<div class="tr" data-tr="${i}" style="--q:${p.kept ? "var(--spice-subtext)" : qColor(p.quality)}">${transitionInfo(p, t, state.ordered[i + 1])}</div>`;

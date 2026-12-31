@@ -144,7 +144,7 @@ test("Formular-Beschriftungen sind mit ihren Feldern verbunden", () => {
   }
   const mix = read("src/60-mix-ansicht.js");
   for (const attr of ["data-play-sugg", "data-pplay"]) {
-    assert.match(mix, new RegExp(`<button[^>]*${attr}="[^"]*"[^>]*aria-label="Anhören"`), `${attr} ohne aria-label`);
+    assert.match(mix, new RegExp(`<button[^>]*${attr}="[^"]*"[^>]*aria-label="[^"]*anhören"`), `${attr} ohne aria-label`);
   }
 });
 
