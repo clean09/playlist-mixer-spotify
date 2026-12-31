@@ -460,14 +460,24 @@
 
   function pickDiverse(sorted, n, existing = [], maxPer = MAX_PER_ARTIST, focus = []) {
     const per = new Map();
-    const bump = (c) => per.set(artistKey(c.track), (per.get(artistKey(c.track)) || 0) + 1);
-    existing.forEach(bump);
     const has = (c, name) => c.track.artists.some((a) => (a.name || "").toLowerCase() === name);
+    const wishes = focus.filter((f) => f.want > 0);
+    const wishedNames = new Set(wishes.map((f) => f.name));
+    // Beim Auffüllen zählt der Hauptkünstler, bei Wunschkünstlern auch frühere Gastauftritte.
+    const bump = (c) => {
+      const main = artistKey(c.track);
+      per.set(main, (per.get(main) || 0) + 1);
+      for (const name of wishedNames) {
+        if (name !== main && has(c, name)) per.set(name, (per.get(name) || 0) + 1);
+      }
+    };
+    existing.forEach(bump);
     const taken = new Set(), picked = [], short = [];
     // Bedarf je Künstler (Song-Vorlagen zählen mit); bei Überschuss anteilig kürzen
-    const fs_ = focus.filter((f) => f.want > 0).map((f) => {
-      const need = Math.max(0, f.want - existing.filter((c) => has(c, f.name)).length);
-      return { ...f, need, origNeed: need };
+    const fs_ = wishes.map((f) => {
+      const seeded = per.get(f.name) || 0;
+      const need = Math.max(0, f.want - seeded);
+      return { ...f, seeded, need, origNeed: need };
     });
     const total = fs_.reduce((a, f) => a + f.need, 0);
     if (total > n) {
@@ -476,7 +486,7 @@
       for (const f of fs_) if (left > 0 && f.need < f.origNeed) { f.need++; left--; }
     }
     for (const f of fs_) {
-      let got = 0;
+      let got = (per.get(f.name) || 0) - f.seeded;
       for (const c of sorted) {
         if (got >= f.need || picked.length >= n) break;
         if (taken.has(c) || !has(c, f.name)) continue;

@@ -94,6 +94,35 @@ test("track seeds preserve Spotify artists through conversion and diversity sele
   assert.match(read("src/95-start.js"), /const artists = artistsFromGql\(t\)/);
   assert.match(read("src/95-start.js"), /sub: artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists,/);
 });
+
+test("shared songs count towards both artist wishes", () => {
+  const pickDiverse = vm.runInNewContext(read("src/20-vorschlaege.js") + "\npickDiverse");
+  const songs = (...credits) => credits.map((names) => ({
+    track: { artists: [...names].map((name) => ({ name })) },
+  }));
+  const wishes = [{ name: "a", want: 3 }, { name: "b", want: 3 }];
+  const joint = songs("AB", "AB", "AB"), solo = songs("B", "B", "B"), other = songs("C", "C", "C");
+  const full = pickDiverse([...joint, ...solo, ...other], 9, [], 3, wishes);
+  assert.deepEqual([...full.picked], [...joint, ...other]);
+  assert.deepEqual([...full.rest], solo);
+  assert.equal(full.short.length, 0);
+
+  // With four slots the wishes shrink to two each. Both are met by the duets.
+  const pool = songs("AB", "AB", "C", "D", "B", "B");
+  const scaled = pickDiverse(pool, 4, [], 1, wishes);
+  assert.deepEqual([...scaled.picked], pool.slice(0, 4));
+  assert.equal(scaled.short.length, 0);
+
+  const scarce = pickDiverse(songs("AB", "A", "A", "B"), 6, [], 3, wishes);
+  assert.deepEqual(Array.from(scarce.short, (s) => ({ ...s })), [{ name: "b", want: 3, got: 2 }]);
+  const seeded = pickDiverse(songs("AB", "A", "B", "B", "C"), 4, songs("AB"), 3, wishes);
+  assert.deepEqual([...seeded.picked], songs("AB", "A", "B", "C"));
+  assert.equal(seeded.short.length, 0);
+
+  const separate = pickDiverse(songs("C", "A", "A", "A", "B", "B", "B"), 6, [], 1, wishes);
+  assert.deepEqual([...separate.picked], songs("A", "A", "A", "B", "B", "B"));
+});
+
 test("replacing rejected songs keeps the wished number of songs per artist", () => {
   const review = ({ want, rejected, pool, bandFirst = false }) => {
     const handlers = {};
