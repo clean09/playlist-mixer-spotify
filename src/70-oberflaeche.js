@@ -91,13 +91,12 @@
       <div class="note learn">
         <div><b>Dein Mix-Stil</b><br><span class="muted">${esc(learnSummary())}</span></div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <label class="chk" for="pmx-public"><input type="checkbox" id="pmx-public"> auch öffentliche Mixe</label>
+          <label class="chk" for="pmx-public"><input type="checkbox" id="pmx-public" ${state.learnPublic ? "checked" : ""}> auch öffentliche Mixe</label>
           <button class="btn sec" id="pmx-learn">Aus Mixen lernen</button>
         </div>
       </div>
       <div class="actions"><button class="btn" id="pmx-go">Vorschläge suchen</button></div>`;
 
-    bindModeTabs();
     const saveFields = () => {
       state.theme = $("#pmx-theme").value;
       state.name = $("#pmx-name").value;
@@ -108,7 +107,10 @@
       state.depth = +$("#pmx-depth").value;
       state.bpmMode = $("#pmx-bpm")?.value || state.bpmMode;
       state.lenPref = $("#pmx-len").value;
+      state.artistFilter = $("#pmx-afilter").value;
+      state.learnPublic = $("#pmx-public").checked;
     };
+    bindModeTabs(saveFields);
     const mixLbl = () => {
       const v = +$("#pmx-ratio").value;
       $("#pmx-mixlbl").textContent = `${100 - v} % Künstler-Richtung · ${v} % typisch „${$("#pmx-theme").value.trim() || "Thema"}“`;
@@ -144,7 +146,6 @@
     renderArtistSugg();
     $("#pmx-asugg").addEventListener("click", async () => {
       saveFields();
-      state.artistFilter = $("#pmx-afilter").value;
       const btn = $("#pmx-asugg");
       btn.disabled = true;
       btn.textContent = "Suche …";
