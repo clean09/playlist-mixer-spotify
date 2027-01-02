@@ -146,16 +146,17 @@
     const ratio = !theme ? 0 : !hasSeeds ? 1 : state.themeMix / 100;
     const S = all.filter((c) => c.seedScore > 0).sort((a, b) => b.sScore - a.sScore);
     const T = all.filter((c) => c.themeScore > 0).sort((a, b) => b.tScore - a.tScore);
-    const out = [], used = new Set();
+    // Von jedem Song nur die beste Version (Single, Album, Remaster …); Song-Vorlagen sind schon dabei
+    const out = [], used = new Set(state.seeds.filter((s) => s.type === "track").map((s) => songKey(seedTrackToTrack(s))));
     let si = 0, ti = 0, tCount = 0;
-    const next = (list, idx) => { while (idx < list.length && used.has(list[idx])) idx++; return idx; };
+    const next = (list, idx) => { while (idx < list.length && used.has(songKey(list[idx].track))) idx++; return idx; };
     while (true) {
       si = next(S, si);
       ti = next(T, ti);
       if (si >= S.length && ti >= T.length) break;
       const wantTheme = ti < T.length && (si >= S.length || tCount < ratio * (out.length + 1));
       const c = wantTheme ? T[ti] : S[si];
-      used.add(c);
+      used.add(songKey(c.track));
       out.push(c);
       if (wantTheme) tCount++;
     }
