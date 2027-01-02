@@ -1801,9 +1801,11 @@
   async function applyToExisting(onProgress) {
     const s = state.src, uri = s.uri;
     const backups = store("backups") || {};
+    const before = (await playlistItems(uri)).map((i) => i.uid);
     backups[uri] = {
       at: new Date().toISOString(),
-      order: s.items.map((t) => ({ uid: t.uid, uri: t.uri })),
+      // prev can also be an entry the backup does not contain, such as a local file
+      order: s.items.map((t) => ({ uid: t.uid, uri: t.uri, prev: before[before.indexOf(t.uid) - 1] })),
       customs: s.items.filter((t) => t.customTr).map((t) => ({ uid: t.uid, tr: t.customTr })),
       added: [],
     };
@@ -1841,17 +1843,34 @@
     const backups = store("backups") || {};
     const b = backups[uri];
     if (!b) return false;
+    const oldUids = b.order.map((o) => o.uid), added = b.added || [];
     let items = await playlistItems(uri);
-    const addedNow = items.filter((i) => b.added?.includes(i.uid));
+    // An added song in front of an entry outside the backup (such as a local file) holds the place of
+    // another song. Only then sort it to the end before removing it, because that can take many moves.
+    const known = new Set([...oldUids, ...added]);
+    const firstAdded = items.findIndex((i) => added.includes(i.uid));
+    if (firstAdded >= 0 && items.slice(firstAdded).some((i) => !known.has(i.uid))) {
+      await reorderPlaylist(uri, [...oldUids, ...added], onProgress);
+    }
+    const addedNow = items.filter((i) => added.includes(i.uid));
     if (addedNow.length) await P.PlaylistAPI.remove(uri, addedNow.map((i) => ({ uid: i.uid, uri: i.uri })));
+    // Sort before inserting, so that the old neighbours are back in their places.
+    await reorderPlaylist(uri, oldUids, onProgress);
     items = await playlistItems(uri);
     const present = new Set(items.map((i) => i.uid));
-    const missing = b.order.filter((o) => !present.has(o.uid));
     const map = {};
-    if (missing.length) {
-      const objs = missing.map((m) => ({ uri: m.uri }));
-      await addAndAssign(uri, objs);
-      missing.forEach((m, k) => objs[k].uid && (map[m.uid] = objs[k].uid));
+    const uidNow = (uid) => map[uid] || (present.has(uid) ? uid : null);
+    for (let k = 0; k < b.order.length; k++) {
+      if (present.has(b.order[k].uid)) continue;
+      // Add removed songs that followed each other in one go, right after the entry before them.
+      const run = [b.order[k]];
+      const prev = uidNow(run[0].prev) || uidNow(b.order[k - 1]?.uid);
+      const follows = (o) => o && !present.has(o.uid) && (!o.prev || o.prev === b.order[k].uid);
+      while (follows(b.order[k + 1])) run.push(b.order[++k]);
+      const objs = run.map((m) => ({ uri: m.uri }));
+      onProgress?.("Füge Songs hinzu …");
+      await addAndAssign(uri, objs, prev ? { after: { uid: prev } } : { before: "start" });
+      run.forEach((m, i) => objs[i].uid && (map[m.uid] = objs[i].uid));
     }
     const order = b.order.map((o) => ({ uid: map[o.uid] || o.uid, uri: o.uri }));
     await reorderPlaylist(uri, order.map((o) => o.uid), onProgress);
