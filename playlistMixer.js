@@ -2,7 +2,7 @@
 // DESCRIPTION: Creates playlists for a theme (with songs and artists as examples), lets you accept or reject every
 //              suggestion, orders them like a DJ and writes the transitions straight into Spotify's Mix.
 //              Learns from real mix transitions (your own and saved mixes).
-// VERSION: 2.0
+// VERSION: 2.1
 
 (function PlaylistMixer() {
   if (
