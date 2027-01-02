@@ -19,12 +19,12 @@
 
   // Genre aus den Playlists ablesen, in denen die Künstler entdeckt werden, und dasselbe Genre in anderen Sprachen suchen
   const LANG_OF = { DE: "de", AT: "de", CH: "de", FR: "fr", BE: "fr", GB: "en", US: "en", CA: "en", AU: "en", IE: "en", IT: "it", ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", TR: "tr", NL: "nl", PL: "pl", BR: "pt", PT: "pt", SE: "sv", NO: "no", DK: "da", RU: "ru", GR: "el", RO: "ro", MA: "ar", DZ: "ar", EG: "ar", JP: "ja", KR: "ko" };
-  const LANG_NAME = { de: "German", fr: "French", en: "English", it: "Italian", es: "Spanish", tr: "Turkish", nl: "Dutch", pl: "Polish", pt: "Portuguese", ko: "Korean", ja: "Japanese" };
+  const LANG_NAME = { de: "German", fr: "French", en: "English", it: "Italian", es: "Spanish", tr: "Turkish", nl: "Dutch", pl: "Polish", pt: "Portuguese", ko: "Korean", ja: "Japanese", sv: "Swedish", no: "Norwegian", da: "Danish", ru: "Russian", el: "Greek", ro: "Romanian", ar: "Arabic" };
   const GENRES = [
-    [/rap|hip ?hop|trap|drill|modus mio|straße|street/i, "rap"],
+    [/(?<!the)rap|hip[ -]?hop|trap|drill|modus mio|straße|street/i, "rap"],
     [/r&b|rnb|soul/i, "rnb"],
-    [/techno|house|edm|dance|electro|rave/i, "electronic"],
-    [/indie|alternative|alt /i, "indie"],
+    [/techno|house|edm|dance|electro|\brave\b/i, "electronic"],
+    [/indie|alternative|\balt\b/i, "indie"],
     [/rock|punk|metal/i, "rock"],
     [/schlager/i, "schlager"],
     [/pop|hits|charts/i, "pop"],

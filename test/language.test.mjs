@@ -12,7 +12,7 @@ const SKIP = new Set(["55-vorschlaege-mehr.js", "80-viz-kern.js", "82-viz-stile.
 test("the texts of the app are in English", () => {
   for (const file of fs.readdirSync(src).filter((f) => f.endsWith(".js") && !SKIP.has(f))) {
     read(file).split("\n").forEach((line, i) => {
-      if (line.includes("const KEY = [")) return; // words the visualizer looks for in lyrics, in several languages
+      if (/^\s*\["(drop|flicker|pulse|decode|float)", \//.test(line)) return; // title words the visualizer looks for, in several languages
       const code = line.replace(/(^|\s)\/\/.*$|\/\*.*?\*\//g, "").replace("Übergang abspielen", "");
       assert.doesNotMatch(code, /[äöüßÄÖÜ„]/, `${file}:${i + 1} looks like German text`);
     });

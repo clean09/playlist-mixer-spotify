@@ -448,7 +448,9 @@
       setBusy("");
     });
     $("#pmx-create").addEventListener("click", async () => {
-      const name = state.name.trim() || `${state.theme.trim() || "My"} Mix`;
+      const name = state.mode === "existing" && state.src
+        ? state.src.name + " (Mix)"
+        : state.name.trim() || `${state.theme.trim() || "My"} Mix`;
       setBusy(inplace ? "Reordering the playlist …" : "Creating playlist …");
       try {
         const r = inplace

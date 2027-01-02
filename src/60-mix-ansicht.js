@@ -329,7 +329,6 @@
           ? keepOrder(tracks)
           : await optimizeMix(tracks, state.depth, (m) => { state.busy = m; render(); }, sourceConstraints(tracks));
         await planAll((k, n) => { state.busy = `Fine-tuning the transitions … ${k}/${n}`; render(); });
-        state.name = src.name + " (Mix)";
         state.step = "mix";
       } catch (err) {
         console.error(err);

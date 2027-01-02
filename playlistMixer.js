@@ -460,14 +460,24 @@
 
   function pickDiverse(sorted, n, existing = [], maxPer = MAX_PER_ARTIST, focus = []) {
     const per = new Map();
-    const bump = (c) => per.set(artistKey(c.track), (per.get(artistKey(c.track)) || 0) + 1);
-    existing.forEach(bump);
     const has = (c, name) => c.track.artists.some((a) => (a.name || "").toLowerCase() === name);
+    const wishes = focus.filter((f) => f.want > 0);
+    const wishedNames = new Set(wishes.map((f) => f.name));
+    // Beim Auffüllen zählt der Hauptkünstler, bei Wunschkünstlern auch frühere Gastauftritte.
+    const bump = (c) => {
+      const main = artistKey(c.track);
+      per.set(main, (per.get(main) || 0) + 1);
+      for (const name of wishedNames) {
+        if (name !== main && has(c, name)) per.set(name, (per.get(name) || 0) + 1);
+      }
+    };
+    existing.forEach(bump);
     const taken = new Set(), picked = [], short = [];
     // Bedarf je Künstler (Song-Vorlagen zählen mit); bei Überschuss anteilig kürzen
-    const fs_ = focus.filter((f) => f.want > 0).map((f) => {
-      const need = Math.max(0, f.want - existing.filter((c) => has(c, f.name)).length);
-      return { ...f, need, origNeed: need };
+    const fs_ = wishes.map((f) => {
+      const seeded = per.get(f.name) || 0;
+      const need = Math.max(0, f.want - seeded);
+      return { ...f, seeded, need, origNeed: need };
     });
     const total = fs_.reduce((a, f) => a + f.need, 0);
     if (total > n) {
@@ -476,7 +486,7 @@
       for (const f of fs_) if (left > 0 && f.need < f.origNeed) { f.need++; left--; }
     }
     for (const f of fs_) {
-      let got = 0;
+      let got = (per.get(f.name) || 0) - f.seeded;
       for (const c of sorted) {
         if (got >= f.need || picked.length >= n) break;
         if (taken.has(c) || !has(c, f.name)) continue;
@@ -2256,12 +2266,12 @@
 
   // Genre aus den Playlists ablesen, in denen die Künstler entdeckt werden, und dasselbe Genre in anderen Sprachen suchen
   const LANG_OF = { DE: "de", AT: "de", CH: "de", FR: "fr", BE: "fr", GB: "en", US: "en", CA: "en", AU: "en", IE: "en", IT: "it", ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", TR: "tr", NL: "nl", PL: "pl", BR: "pt", PT: "pt", SE: "sv", NO: "no", DK: "da", RU: "ru", GR: "el", RO: "ro", MA: "ar", DZ: "ar", EG: "ar", JP: "ja", KR: "ko" };
-  const LANG_NAME = { de: "German", fr: "French", en: "English", it: "Italian", es: "Spanish", tr: "Turkish", nl: "Dutch", pl: "Polish", pt: "Portuguese", ko: "Korean", ja: "Japanese" };
+  const LANG_NAME = { de: "German", fr: "French", en: "English", it: "Italian", es: "Spanish", tr: "Turkish", nl: "Dutch", pl: "Polish", pt: "Portuguese", ko: "Korean", ja: "Japanese", sv: "Swedish", no: "Norwegian", da: "Danish", ru: "Russian", el: "Greek", ro: "Romanian", ar: "Arabic" };
   const GENRES = [
-    [/rap|hip ?hop|trap|drill|modus mio|straße|street/i, "rap"],
+    [/(?<!the)rap|hip[ -]?hop|trap|drill|modus mio|straße|street/i, "rap"],
     [/r&b|rnb|soul/i, "rnb"],
-    [/techno|house|edm|dance|electro|rave/i, "electronic"],
-    [/indie|alternative|alt /i, "indie"],
+    [/techno|house|edm|dance|electro|\brave\b/i, "electronic"],
+    [/indie|alternative|\balt\b/i, "indie"],
     [/rock|punk|metal/i, "rock"],
     [/schlager/i, "schlager"],
     [/pop|hits|charts/i, "pop"],
@@ -2686,7 +2696,6 @@
           ? keepOrder(tracks)
           : await optimizeMix(tracks, state.depth, (m) => { state.busy = m; render(); }, sourceConstraints(tracks));
         await planAll((k, n) => { state.busy = `Fine-tuning the transitions … ${k}/${n}`; render(); });
-        state.name = src.name + " (Mix)";
         state.step = "mix";
       } catch (err) {
         console.error(err);
@@ -3465,7 +3474,9 @@
       setBusy("");
     });
     $("#pmx-create").addEventListener("click", async () => {
-      const name = state.name.trim() || `${state.theme.trim() || "My"} Mix`;
+      const name = state.mode === "existing" && state.src
+        ? state.src.name + " (Mix)"
+        : state.name.trim() || `${state.theme.trim() || "My"} Mix`;
       setBusy(inplace ? "Reordering the playlist …" : "Creating playlist …");
       try {
         const r = inplace
@@ -3532,7 +3543,13 @@
     let n = 0;
     const single = [];
     for (const w of words) {
-      if (w.includes(" ") || w.includes("-")) { let i = -1; while ((i = low.indexOf(w, i + 1)) >= 0) n++; }
+      if (w.includes(" ") || w.includes("-")) {
+        const isWord = c => /[a-zäöüß0-9]/.test(c ?? "");
+        let i = -1;
+        while ((i = low.indexOf(w, i + 1)) >= 0) {
+          if (!isWord(low[i - 1]) && !isWord(low[i + w.length])) n++;
+        }
+      }
       else single.push(w);
     }
     for (const t of toks) if (single.some((w) => t === w || (w.length >= 5 && t.startsWith(w)))) n++;
@@ -5054,6 +5071,19 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
     vizApplyTrack();
   }
 
+  // Stichwörter nur als ganze Wörter erkennen, mit häufigen Wortformen.
+  function vizTitleKeyword(title) {
+    const words = title.toLowerCase().normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+    const KEY = [
+      ["drop", /^(?:regen|regnet|rain(?:s|y|ing?|ed)?|tr[äa]nen?|tear(?:s|ing|ful)?|wein(?:en|t|end)?|cr(?:y|ies|ied|ying?)|fall(?:s|ing?|en)?|wasser|water(?:s|y)?|oceans?|meer(?:e)?|st(?:u|ü)rm(?:e)?|storms?)$/u],
+      ["flicker", /^(?:feuer|fires?|flames?|flammen?|burn(?:s|ing?|ed)?|brenn(?:en|t|end)?|hei(?:ß|ss)(?:e|er|es|en)?|hot|hottest|licht(?:er)?|lights?|blitz(?:e)?|glut|neon)$/u],
+      ["pulse", /^(?:liebe|lieb(?:en|t)|love(?:s|d)?|loving?|herz(?:en)?|hearts?|kuss|küsse|kiss(?:es|ed|ing?)?|bab(?:y|ies)|babes?|crush(?:es|ed|ing?)?)$/u],
+      ["decode", /^(?:nacht|nächte|nights?|midnight|codes?|digital|matrix|cyber|future|zukunft|robots?|system(?:s|e)?)$/u],
+      ["float", /^(?:himmel|sk(?:y|ies)|stern(?:e|en)?|stars?|mond(?:e)?|moons?|fl(?:y|ies|ying?)|flieg(?:en|t|end)?|wolken?|cloud(?:s|y)?|dream(?:s|ing?|ed)?|traum|träume|space|orbit(?:s|ing?)?)$/u],
+    ];
+    return KEY.find(([kind, re]) => words.some((word) => re.test(word)) || (kind === "decode" && /\d/.test(title)))?.[0];
+  }
+
   // großer Titel mit gestaffelt einfliegenden Buchstaben
   function vizRenderTitle() {
     const d = viz.data;
@@ -5073,10 +5103,7 @@ void main(){float A=res.x/res.y;vec2 p=(uv-.5)*vec2(A,1.)*2.;
     const tl = (d.title || "").toLowerCase();
     const hsh = [...tl].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7);
     viz.shape = [0.75 + (hsh % 61) / 100, ((hsh >>> 6) % 100) / 100, ((hsh >>> 13) % 2 ? 1 : -1) * (0.6 + ((hsh >>> 14) % 80) / 100), 0];
-    const KEY = [["drop", /regen|rain|tr[äa]n|tear|wein|cry|fall|wasser|water|ocean|meer|sturm|storm/], ["flicker", /feuer|fire|flam|burn|brenn|hei[ßs]|hot|licht|light|blitz|glut|neon/],
-      ["pulse", /liebe|love|herz|heart|kuss|kiss|baby|babe|crush/], ["decode", /nacht|night|code|digital|matrix|cyber|\d|future|zukunft|robot|system/],
-      ["float", /himmel|sky|stern|star|mond|moon|fly|flieg|wolke|cloud|dream|traum|space|orbit/]];
-    const anim = KEY.find(([, re]) => re.test(tl))?.[0] || ["rise", "blur", "wave", "split"][hsh % 4];
+    const anim = vizTitleKeyword(d.title || "") || ["rise", "blur", "wave", "split"][hsh % 4];
     t.dataset.anim = anim;
     clearInterval(viz.decodeT);
     const letters = [...main.replace(/\s+/g, "")].length;

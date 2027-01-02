@@ -94,6 +94,35 @@ test("track seeds preserve Spotify artists through conversion and diversity sele
   assert.match(read("src/95-start.js"), /const artists = artistsFromGql\(t\)/);
   assert.match(read("src/95-start.js"), /sub: artists\.map\(\(a\) => a\.name\)\.join\(", "\), artists,/);
 });
+
+test("shared songs count towards both artist wishes", () => {
+  const pickDiverse = vm.runInNewContext(read("src/20-vorschlaege.js") + "\npickDiverse");
+  const songs = (...credits) => credits.map((names) => ({
+    track: { artists: [...names].map((name) => ({ name })) },
+  }));
+  const wishes = [{ name: "a", want: 3 }, { name: "b", want: 3 }];
+  const joint = songs("AB", "AB", "AB"), solo = songs("B", "B", "B"), other = songs("C", "C", "C");
+  const full = pickDiverse([...joint, ...solo, ...other], 9, [], 3, wishes);
+  assert.deepEqual([...full.picked], [...joint, ...other]);
+  assert.deepEqual([...full.rest], solo);
+  assert.equal(full.short.length, 0);
+
+  // With four slots the wishes shrink to two each. Both are met by the duets.
+  const pool = songs("AB", "AB", "C", "D", "B", "B");
+  const scaled = pickDiverse(pool, 4, [], 1, wishes);
+  assert.deepEqual([...scaled.picked], pool.slice(0, 4));
+  assert.equal(scaled.short.length, 0);
+
+  const scarce = pickDiverse(songs("AB", "A", "A", "B"), 6, [], 3, wishes);
+  assert.deepEqual(Array.from(scarce.short, (s) => ({ ...s })), [{ name: "b", want: 3, got: 2 }]);
+  const seeded = pickDiverse(songs("AB", "A", "B", "B", "C"), 4, songs("AB"), 3, wishes);
+  assert.deepEqual([...seeded.picked], songs("AB", "A", "B", "C"));
+  assert.equal(seeded.short.length, 0);
+
+  const separate = pickDiverse(songs("C", "A", "A", "A", "B", "B", "B"), 6, [], 1, wishes);
+  assert.deepEqual([...separate.picked], songs("A", "A", "A", "B", "B", "B"));
+});
+
 test("replacing rejected songs keeps the wished number of songs per artist", () => {
   const review = ({ want, rejected, pool, bandFirst = false }) => {
     const handlers = {};
@@ -1147,4 +1176,104 @@ test("knownArtists() does not cache when a request fails, and caches when all su
   assert.equal(r3.known.has("spotify:artist:2"), true);
   assert.equal(saved.has("known"), true);
   assert.equal(saved.get("known").known.length, 2);
+});
+
+test("genre detection matches Hip-Hop and ignores travel, therapy and salt", () => {
+  const src = read("src/55-vorschlaege-mehr.js");
+  const start = src.indexOf("const GENRES = [");
+  const end = src.indexOf("];", start) + 2;
+  const ctx = vm.createContext({});
+  vm.runInContext(`${src.slice(start, end)}\nglobalThis.GENRES = GENRES;`, ctx);
+  const genre = (name) => ctx.GENRES.find((g) => g[0].test(name))?.[1];
+  assert.equal(genre("Hip-Hop"), "rap");
+  assert.equal(genre("Deutschrap"), "rap");
+  assert.equal(genre("RapCaviar"), "rap");
+  assert.equal(genre("Warehouse Techno"), "electronic");
+  assert.equal(genre("K-Pop"), "pop");
+  assert.equal(genre("Punk Rock"), "rock");
+  assert.equal(genre("Soulful"), "rnb");
+  assert.equal(genre("Travel"), undefined);
+  assert.equal(genre("Graveyard"), undefined);
+  assert.equal(genre("Therapy"), undefined);
+  assert.equal(genre("Salt"), undefined);
+});
+
+test("learned transition preferences need enough samples and favour the heavier votes", () => {
+  const src = read("src/30-mix.js");
+  const start = src.indexOf("  function pairVec(");
+  const end = src.indexOf("\n  // wählt die Vorlage", start);
+  assert.ok(start >= 0 && end > start, "learning helpers not found");
+  const sandbox = { store: () => null, keyCost: () => 0, bpmDiff: () => ({ pct: 0 }) };
+  vm.runInNewContext(
+    `${src.slice(start, end)}; globalThis.learned = { weightedMedian, predict, setSamples: (s) => { profile.samples = s; } };`,
+    sandbox,
+  );
+  const { weightedMedian, predict, setSamples } = sandbox.learned;
+  const x = { kc: 0, bpm: 0, de: 0, ea: 0.5, eb: 0.5, beat: 0 };
+  const sample = (id, w, bars, dx = 0) => ({ x: { ...x, kc: dx }, preset: { id }, bars, w });
+
+  assert.equal(weightedMedian([]), 0);
+  assert.equal(weightedMedian([[8, 1], [16, 3]]), 16);
+
+  setSamples([sample(1, 1, 8), sample(2, 1, 8)]);
+  assert.equal(predict(x), null, "fewer than six samples should not predict");
+
+  // Six close samples for preset 2 outweigh six far ones for preset 1,
+  // and only the nine nearest samples count.
+  setSamples([
+    ...Array.from({ length: 6 }, () => sample(2, 2, 16)),
+    ...Array.from({ length: 6 }, () => sample(1, 1, 4, 10)),
+  ]);
+  const pred = predict(x);
+  assert.ok(pred.votes.get(2) > (pred.votes.get(1) || 0));
+  assert.ok([4, 8, 16, 32].includes(pred.bars));
+  assert.equal(pred.bars, 16);
+
+  // Same distance for all samples, so only the weight decides.
+  setSamples([
+    ...Array.from({ length: 3 }, () => sample(1, 1, 16)),
+    ...Array.from({ length: 3 }, () => sample(2, 3, 16)),
+  ]);
+  const weighted = predict(x);
+  assert.ok(weighted.votes.get(2) > weighted.votes.get(1));
+  assert.equal(weighted.bars, 16);
+
+  // Nine close samples fill the neighbour list, so a far sample
+  // gets no vote however heavy it is.
+  setSamples([
+    ...Array.from({ length: 9 }, () => sample(2, 1, 16)),
+    sample(1, 1000, 4, 10),
+  ]);
+  const nearest = predict(x);
+  assert.equal(nearest.votes.has(1), false);
+  assert.ok(nearest.votes.get(2) > 0);
+
+  // Bars snap to the nearest of 4, 8, 16, 32.
+  setSamples(Array.from({ length: 6 }, () => sample(2, 1, 13)));
+  assert.equal(predict(x).bars, 16);
+});
+
+test("visualizer multi-word themes require complete word boundaries", () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(read("src/80-viz-kern.js") + "\nglobalThis.t = { count: vizThemeCount, detect: vizDetectTheme, themes: VIZ_THEMES };", ctx);
+  const { count, detect, themes } = ctx.t;
+  const theme = (text) => detect([{ text, w: 3, cap: 3 }]);
+  assert.equal(theme("Friendship Hope"), null);
+  assert.equal(theme("Saturn Upside"), null);
+  assert.equal(theme("Hip Hop Classics"), "stadt");
+  assert.equal(theme("Turn Up!"), "party");
+  assert.equal(theme("lo-fi beats"), "chill");
+
+  for (const text of ["ähip hop", "hip hopö", "hip hopß", "12hip hop", "hip hop2"]) {
+    assert.equal(count(text, ["hip hop"]), 0, text);
+  }
+  assert.equal(count("xlo-fi", ["lo-fi"]), 0);
+  assert.equal(count("lo-fix", ["lo-fi"]), 0);
+  assert.equal(count("(HIP HOP),hip hop!", ["hip hop"]), 2);
+  assert.equal(count("lo-fi-lo-fi", ["lo-fi"]), 2);
+  assert.equal(count("hip-hop", ["hip hop"]), 0);
+  assert.equal(count("flowers", themes.fruehling.words), 1);
+  assert.equal(count("schneeflocken", themes.winter.words), 1);
+  assert.equal(count("trapdoors", themes.stadt.words), 0);
+  assert.equal(count("Deutsch-Rap", themes.stadt.words), 1);
 });
